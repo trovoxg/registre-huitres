@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14323a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Huîtres">
+<title>Registre des huîtres</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Registre des huîtres</h1>
+  <button id="btn-menu" class="ghost" aria-label="Exporter et options">Exporter</button>
+</header>
+
+<main id="vue-liste">
+  <div class="recherche">
+    <input id="q" type="search" placeholder="Chercher un numéro de lot, un fournisseur…" autocomplete="off" inputmode="search">
+  </div>
+  <nav class="onglets" role="tablist">
+    <button role="tab" data-filtre="cours" class="actif">En cours <span id="n-cours"></span></button>
+    <button role="tab" data-filtre="garder">À garder <span id="n-garder"></span></button>
+    <button role="tab" data-filtre="tout">Tout</button>
+  </nav>
+  <p id="aide-filtre" class="aide"></p>
+  <ul id="liste" class="liste"></ul>
+  <p id="vide" class="vide" hidden></p>
+</main>
+
+<button id="btn-ajouter" class="fab">+ Nouveau lot</button>
+
+<!-- Formulaire d'ajout / modification -->
+<dialog id="dlg-form" class="plein">
+  <form id="form" method="dialog">
+    <header class="dlg-tete">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <h2 id="form-titre">Nouveau lot</h2>
+      <button type="submit" class="primaire petit">Enregistrer</button>
+    </header>
+    <div class="dlg-corps">
+      <label class="photo-zone">
+        <input id="f-photo" type="file" accept="image/*" hidden>
+        <img id="f-photo-apercu" alt="" hidden>
+        <span id="f-photo-texte">📷 Photo de l'étiquette</span>
+      </label>
+      <button type="button" id="f-photo-retirer" class="lien" hidden>Retirer la photo</button>
+
+      <label>Numéro de lot (sur l'étiquette) *
+        <input id="f-lot" required autocomplete="off" autocapitalize="characters">
+      </label>
+      <label>Date de réception *
+        <input id="f-recu" type="date" required>
+      </label>
+      <label>Fournisseur *
+        <input id="f-fournisseur" required list="liste-fournisseurs" autocomplete="off">
+      </label>
+      <label>Provenance (lieu de récolte sur l'étiquette)
+        <input id="f-provenance" list="liste-provenances" autocomplete="off" placeholder="ex. Baie de Caraquet, secteur NB-03">
+      </label>
+      <label>Date de récolte (sur l'étiquette)
+        <input id="f-recolte" type="date">
+      </label>
+      <div class="rangee">
+        <label>Quantité *
+          <input id="f-quantite" type="number" inputmode="decimal" min="0" step="any" required>
+        </label>
+        <label>Unité
+          <select id="f-unite">
+            <option>douzaines</option>
+            <option>unités</option>
+            <option>sacs</option>
+            <option>boîtes</option>
+            <option>boisseaux</option>
+            <option>kg</option>
+          </select>
+        </label>
+      </div>
+      <label>Espèce / nom (facultatif)
+        <input id="f-nom" list="liste-noms" autocomplete="off" placeholder="ex. Malpèque, Beausoleil">
+      </label>
+      <label>Note (facultatif)
+        <textarea id="f-note" rows="2"></textarea>
+      </label>
+      <label id="f-vide-zone" hidden>Date où le dernier contenant a été vidé
+        <input id="f-vide" type="date">
+      </label>
+      <datalist id="liste-fournisseurs"></datalist>
+      <datalist id="liste-provenances"></datalist>
+      <datalist id="liste-noms"></datalist>
+    </div>
+  </form>
+</dialog>
+
+<!-- Détail d'un lot -->
+<dialog id="dlg-detail" class="plein">
+  <header class="dlg-tete">
+    <button type="button" class="ghost" data-fermer>← Retour</button>
+    <h2>Lot</h2>
+    <button type="button" class="ghost" id="d-modifier">Modifier</button>
+  </header>
+  <div class="dlg-corps" id="d-corps"></div>
+</dialog>
+
+<!-- Marquer comme vidé -->
+<dialog id="dlg-vider" class="petit-dlg">
+  <form method="dialog" id="form-vider">
+    <h2>Dernier contenant vidé</h2>
+    <p id="vider-lot"></p>
+    <label>Date
+      <input id="vider-date" type="date" required>
+    </label>
+    <p class="aide" id="vider-garder"></p>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <button type="submit" class="primaire">Confirmer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Menu export -->
+<dialog id="dlg-menu" class="petit-dlg">
+  <h2>Exporter le registre</h2>
+  <label>Période (date de réception)
+    <select id="periode">
+      <option value="90">90 derniers jours et lots en cours</option>
+      <option value="365">12 derniers mois</option>
+      <option value="tout">Tout le registre</option>
+    </select>
+  </label>
+  <div class="boutons col">
+    <button id="exp-pdf" class="primaire">PDF / imprimer (pour l'inspecteur)</button>
+    <button id="exp-csv">Fichier CSV (Excel)</button>
+  </div>
+  <hr>
+  <h3>Sauvegarde</h3>
+  <p class="aide">Les lots sont gardés seulement dans ce téléphone. Fais une copie de temps en temps (avec les photos), par exemple par courriel.</p>
+  <div class="boutons col">
+    <button id="sauver">Faire une copie de sauvegarde</button>
+    <label class="bouton">Récupérer une copie
+      <input id="restaurer" type="file" accept=".json,application/json" hidden>
+    </label>
+  </div>
+  <p class="aide petit-texte">Règle suivie : garder chaque étiquette 90 jours après le jour où le contenant est vidé. <a href="#" id="lien-regles">D'où vient cette règle ?</a></p>
+  <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
+</dialog>
+
+<dialog id="dlg-regles" class="petit-dlg">
+  <h2>D'où vient la règle des 90 jours</h2>
+  <p>Selon le gouvernement canadien (ACIA), l'étiquette des huîtres en écaille doit indiquer la <b>date de transformation</b> et le <b>lieu de récolte</b> (Règlement sur la salubrité des aliments au Canada, art. 262).</p>
+  <p>Pour les restaurants, la pratique en Amérique du Nord est de garder l'étiquette <b>90 jours après avoir vidé le contenant</b>, classée par date. C'est le délai pour qu'une hépatite A se déclare et qu'on puisse retrouver le lot.</p>
+  <p>Nous n'avons pas trouvé de texte du Québec qui fixe ce délai. Le MAPAQ demande un registre des mollusques. <b>À faire confirmer par l'inspecteur du MAPAQ.</b> Garde aussi les vraies étiquettes : la photo est une copie.</p>
+  <ul class="sources">
+    <li><a href="https://inspection.canada.ca/etiquetage-des-aliments/etiquetage/industrie/poisson/fra/1630326254350/1630326374266" target="_blank" rel="noopener">ACIA : étiquetage du poisson et des mollusques</a></li>
+    <li><a href="https://www.bccdc.ca/resource-gallery/Documents/Educational%20Materials/EH/FPS/Fish/GuideForRestaurantsServingRawOystersAndBivalveShellfish.pdf" target="_blank" rel="noopener">BCCDC : guide pour les restaurants qui servent des huîtres crues (anglais)</a></li>
+    <li><a href="https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/agriculture-pecheries-alimentation/alimentation/salubrite/GM_manipulateur_MAPAQ.pdf" target="_blank" rel="noopener">MAPAQ : guide des bonnes pratiques d'hygiène</a></li>
+  </ul>
+  <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<div id="impression"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

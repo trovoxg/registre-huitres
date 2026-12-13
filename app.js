@@ -1,0 +1,462 @@
+'use strict';
+/* Registre des huîtres : tout est gardé dans le téléphone (IndexedDB). */
+
+const GARDER_JOURS = 90;
+const $ = (s) => document.querySelector(s);
+
+/* ---------- Dates (chaînes AAAA-MM-JJ, heure locale) ---------- */
+function aujourdhui() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function ajouterJours(iso, n) {
+  const [a, m, j] = iso.split('-').map(Number);
+  const d = new Date(Date.UTC(a, m - 1, j + n));
+  return d.toISOString().slice(0, 10);
+}
+function joursEntre(isoA, isoB) {
+  const t = (s) => { const [a, m, j] = s.split('-').map(Number); return Date.UTC(a, m - 1, j); };
+  return Math.round((t(isoB) - t(isoA)) / 86400000);
+}
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function dateLisible(iso) {
+  if (!iso) return '—';
+  const [a, m, j] = iso.split('-').map(Number);
+  return `${j} ${MOIS[m - 1]} ${a}`;
+}
+
+/* ---------- Base locale ---------- */
+let db;
+function ouvrirBase() {
+  return new Promise((ok, ko) => {
+    const r = indexedDB.open('registre-huitres', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('lots', { keyPath: 'id' });
+    r.onsuccess = () => { db = r.result; ok(); };
+    r.onerror = () => ko(r.error);
+  });
+}
+function tx(mode, fn) {
+  return new Promise((ok, ko) => {
+    const t = db.transaction('lots', mode);
+    const store = t.objectStore('lots');
+    let res;
+    const req = fn(store);
+    if (req) req.onsuccess = () => { res = req.result; };
+    t.oncomplete = () => ok(res);
+    t.onerror = () => ko(t.error);
+  });
+}
+const tousLesLots = () => tx('readonly', (s) => s.getAll());
+const enregistrer = (lot) => tx('readwrite', (s) => s.put(lot));
+const supprimer = (id) => tx('readwrite', (s) => s.delete(id));
+
+/* ---------- État d'un lot ---------- */
+function garderJusquau(lot) { return lot.vide ? ajouterJours(lot.vide, GARDER_JOURS) : null; }
+function etat(lot) {
+  if (!lot.vide) return 'cours';
+  return garderJusquau(lot) >= aujourdhui() ? 'garder' : 'fini';
+}
+function texteEtat(lot) {
+  const e = etat(lot);
+  if (e === 'cours') return 'En cours';
+  const jusqua = garderJusquau(lot);
+  if (e === 'garder') {
+    const reste = joursEntre(aujourdhui(), jusqua);
+    return `Garder l'étiquette jusqu'au ${dateLisible(jusqua)} (${reste} j)`;
+  }
+  return `Délai terminé le ${dateLisible(jusqua)}`;
+}
+
+/* ---------- Liste ---------- */
+let lots = [];
+let filtre = 'cours';
+
+async function rafraichir() {
+  lots = await tousLesLots();
+  lots.sort((a, b) => (b.recu || '').localeCompare(a.recu || '') || b.cree - a.cree);
+  $('#n-cours').textContent = lots.filter((l) => etat(l) === 'cours').length || '';
+  $('#n-garder').textContent = lots.filter((l) => etat(l) === 'garder').length || '';
+  remplirSuggestions();
+  afficherListe();
+}
+
+let urls = [];
+function urlPhoto(blob) { const u = URL.createObjectURL(blob); urls.push(u); return u; }
+
+function afficherListe() {
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  const q = $('#q').value.trim().toLowerCase();
+  let vus = lots;
+  if (q) {
+    vus = lots.filter((l) => [l.lot, l.fournisseur, l.provenance, l.nom].some((v) => (v || '').toLowerCase().includes(q)));
+  } else if (filtre !== 'tout') {
+    vus = lots.filter((l) => etat(l) === filtre);
+  }
+  if (filtre === 'garder' && !q) vus = [...vus].sort((a, b) => garderJusquau(a).localeCompare(garderJusquau(b)));
+
+  const aides = {
+    cours: 'Les lots reçus dont il reste des huîtres. Touche « Vidé » quand le dernier contenant est fini.',
+    garder: `Lots vidés : garde l'étiquette ${GARDER_JOURS} jours après la date où le contenant a été vidé.`,
+    tout: 'Tout le registre, du plus récent au plus ancien.',
+  };
+  $('#aide-filtre').textContent = q ? `Recherche dans tout le registre : ${vus.length} résultat(s)` : aides[filtre];
+
+  const ul = $('#liste');
+  ul.innerHTML = '';
+  for (const l of vus) {
+    const li = document.createElement('li');
+    li.className = 'lot';
+    const e = etat(l);
+    const vignette = l.photo ? `<img src="${urlPhoto(l.photo)}" alt="">` : '<div class="sans-photo">🦪</div>';
+    li.innerHTML = `${vignette}
+      <div class="infos">
+        <div class="num"></div>
+        <div class="meta"></div>
+        <span class="etat ${e}"></span>
+      </div>`;
+    li.querySelector('.num').textContent = l.lot;
+    li.querySelector('.meta').textContent =
+      `${dateLisible(l.recu)} · ${l.fournisseur} · ${l.quantite} ${l.unite}${l.provenance ? ' · ' + l.provenance : ''}`;
+    li.querySelector('.etat').textContent = texteEtat(l);
+    if (e === 'cours') {
+      const b = document.createElement('button');
+      b.className = 'vider action';
+      b.textContent = 'Vidé';
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); ouvrirVider(l); });
+      li.appendChild(b);
+    }
+    li.addEventListener('click', () => ouvrirDetail(l.id));
+    ul.appendChild(li);
+  }
+  const vide = $('#vide');
+  vide.hidden = vus.length > 0;
+  if (!vus.length) {
+    vide.textContent = q ? 'Aucun lot ne correspond.'
+      : filtre === 'cours' ? (lots.length ? 'Aucun lot en cours.' : 'Aucun lot pour l\'instant. Touche « + Nouveau lot » à la réception des huîtres.')
+      : filtre === 'garder' ? 'Aucune étiquette à garder en ce moment.' : 'Le registre est vide.';
+  }
+}
+
+function remplirSuggestions() {
+  const remplir = (sel, cle) => {
+    const vals = [...new Set(lots.map((l) => l[cle]).filter(Boolean))].sort();
+    $(sel).innerHTML = '';
+    vals.forEach((v) => { const o = document.createElement('option'); o.value = v; $(sel).appendChild(o); });
+  };
+  remplir('#liste-fournisseurs', 'fournisseur');
+  remplir('#liste-provenances', 'provenance');
+  remplir('#liste-noms', 'nom');
+}
+
+document.querySelectorAll('.onglets button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.onglets button').forEach((x) => x.classList.toggle('actif', x === b));
+  filtre = b.dataset.filtre;
+  afficherListe();
+}));
+$('#q').addEventListener('input', afficherListe);
+
+/* ---------- Photo (réduite pour prendre peu de place) ---------- */
+async function reduirePhoto(fichier) {
+  try {
+    const img = await createImageBitmap(fichier, { imageOrientation: 'from-image' });
+    const max = 1400;
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((ok) => c.toBlob((b) => ok(b || fichier), 'image/jpeg', 0.8));
+  } catch {
+    return fichier;
+  }
+}
+
+/* ---------- Formulaire ---------- */
+let enEdition = null;
+let photoForm = null;
+
+function majApercuPhoto() {
+  const img = $('#f-photo-apercu');
+  if (photoForm) {
+    img.src = URL.createObjectURL(photoForm);
+    img.hidden = false;
+    $('#f-photo-texte').hidden = true;
+    $('#f-photo-retirer').hidden = false;
+  } else {
+    img.hidden = true; img.removeAttribute('src');
+    $('#f-photo-texte').hidden = false;
+    $('#f-photo-retirer').hidden = true;
+  }
+}
+
+function ouvrirFormulaire(lot) {
+  enEdition = lot || null;
+  const f = (id) => $('#f-' + id);
+  $('#form').reset();
+  $('#form-titre').textContent = lot ? 'Modifier le lot' : 'Nouveau lot';
+  f('lot').value = lot?.lot || '';
+  f('recu').value = lot?.recu || aujourdhui();
+  f('recu').max = aujourdhui();
+  f('fournisseur').value = lot?.fournisseur || (lots[0]?.fournisseur ?? '');
+  f('provenance').value = lot?.provenance || '';
+  f('recolte').value = lot?.recolte || '';
+  f('quantite').value = lot?.quantite ?? '';
+  f('unite').value = lot?.unite || (lots[0]?.unite ?? 'douzaines');
+  f('nom').value = lot?.nom || '';
+  f('note').value = lot?.note || '';
+  f('vide-zone').hidden = !lot?.vide;
+  f('vide').value = lot?.vide || '';
+  photoForm = lot?.photo || null;
+  majApercuPhoto();
+  $('#dlg-form').showModal();
+  $('#dlg-form .dlg-corps').scrollTop = 0;
+}
+
+$('#f-photo').addEventListener('change', async (e) => {
+  const fichier = e.target.files[0];
+  if (!fichier) return;
+  $('#f-photo-texte').textContent = 'Préparation de la photo…';
+  photoForm = await reduirePhoto(fichier);
+  $('#f-photo-texte').textContent = "📷 Photo de l'étiquette";
+  majApercuPhoto();
+  e.target.value = '';
+});
+$('#f-photo-retirer').addEventListener('click', () => { photoForm = null; majApercuPhoto(); });
+
+$('#form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = (id) => $('#f-' + id).value.trim();
+  const numero = v('lot');
+  const doublon = lots.find((l) => l.lot.toLowerCase() === numero.toLowerCase() && l.id !== enEdition?.id);
+  if (doublon && !confirm(`Le numéro ${numero} existe déjà (reçu le ${dateLisible(doublon.recu)}). Enregistrer quand même ?`)) return;
+  const lot = {
+    ...(enEdition || { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(), cree: Date.now(), vide: null }),
+    lot: numero,
+    recu: v('recu'),
+    fournisseur: v('fournisseur'),
+    provenance: v('provenance'),
+    recolte: v('recolte'),
+    quantite: Number(v('quantite')),
+    unite: v('unite'),
+    nom: v('nom'),
+    note: v('note'),
+    photo: photoForm,
+  };
+  if (enEdition?.vide) lot.vide = v('vide') || null;
+  await enregistrer(lot);
+  $('#dlg-form').close();
+  if ($('#dlg-detail').open) $('#dlg-detail').close();
+  toast(enEdition ? 'Lot modifié' : 'Lot ajouté');
+  await rafraichir();
+});
+
+/* ---------- Marquer vidé ---------- */
+let aVider = null;
+function ouvrirVider(lot) {
+  aVider = lot;
+  $('#vider-lot').textContent = `Lot ${lot.lot} — reçu le ${dateLisible(lot.recu)}`;
+  $('#vider-date').value = aujourdhui();
+  $('#vider-date').min = lot.recu;
+  $('#vider-date').max = aujourdhui();
+  majGarder();
+  $('#dlg-vider').showModal();
+}
+function majGarder() {
+  const d = $('#vider-date').value;
+  $('#vider-garder').textContent = d ? `Garde l'étiquette jusqu'au ${dateLisible(ajouterJours(d, GARDER_JOURS))}.` : '';
+}
+$('#vider-date').addEventListener('input', majGarder);
+$('#form-vider').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const d = $('#vider-date').value;
+  if (!d) return;
+  aVider.vide = d;
+  await enregistrer(aVider);
+  $('#dlg-vider').close();
+  if ($('#dlg-detail').open) $('#dlg-detail').close();
+  toast(`Vidé — garder jusqu'au ${dateLisible(garderJusquau(aVider))}`);
+  await rafraichir();
+});
+
+/* ---------- Détail ---------- */
+function ouvrirDetail(id) {
+  const l = lots.find((x) => x.id === id);
+  if (!l) return;
+  const corps = $('#d-corps');
+  corps.innerHTML = '';
+  const e = etat(l);
+  const bandeau = document.createElement('div');
+  bandeau.className = 'bandeau ' + e;
+  bandeau.textContent = texteEtat(l);
+  corps.appendChild(bandeau);
+  if (l.photo) {
+    const img = document.createElement('img');
+    img.className = 'grande-photo';
+    img.src = urlPhoto(l.photo);
+    img.alt = "Photo de l'étiquette";
+    corps.appendChild(img);
+  }
+  const champs = [
+    ['Numéro de lot', l.lot],
+    ['Reçu le', dateLisible(l.recu)],
+    ['Fournisseur', l.fournisseur],
+    ['Provenance', l.provenance || '—'],
+    ['Date de récolte', dateLisible(l.recolte)],
+    ['Quantité', `${l.quantite} ${l.unite}`],
+    ['Espèce / nom', l.nom || '—'],
+    ['Vidé le', dateLisible(l.vide)],
+    ['Garder jusqu\'au', l.vide ? dateLisible(garderJusquau(l)) : '90 j après « vidé »'],
+    ['Note', l.note || '—'],
+  ];
+  const dl = document.createElement('dl');
+  dl.className = 'fiche';
+  for (const [k, v] of champs) {
+    const div = document.createElement('div');
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v;
+    div.append(dt, dd); dl.appendChild(div);
+  }
+  corps.appendChild(dl);
+  const actions = document.createElement('div');
+  actions.className = 'actions-detail';
+  if (e === 'cours') {
+    const b = document.createElement('button');
+    b.className = 'vider'; b.textContent = 'Marquer comme vidé';
+    b.onclick = () => ouvrirVider(l);
+    actions.appendChild(b);
+  } else {
+    const b = document.createElement('button');
+    b.textContent = 'Remettre en cours (pas encore vidé)';
+    b.onclick = async () => { l.vide = null; await enregistrer(l); $('#dlg-detail').close(); toast('Remis en cours'); rafraichir(); };
+    actions.appendChild(b);
+  }
+  const sup = document.createElement('button');
+  sup.className = 'danger'; sup.textContent = 'Supprimer ce lot';
+  sup.onclick = async () => {
+    if (!confirm(`Supprimer le lot ${l.lot} ? On ne pourra pas le récupérer.`)) return;
+    await supprimer(l.id); $('#dlg-detail').close(); toast('Lot supprimé'); rafraichir();
+  };
+  actions.appendChild(sup);
+  corps.appendChild(actions);
+  $('#d-modifier').onclick = () => ouvrirFormulaire(l);
+  $('#dlg-detail').showModal();
+  corps.scrollTop = 0;
+}
+
+/* ---------- Export ---------- */
+function lotsPeriode() {
+  const p = $('#periode').value;
+  let choix = lots;
+  if (p !== 'tout') {
+    const depuis = ajouterJours(aujourdhui(), -Number(p));
+    choix = lots.filter((l) => l.recu >= depuis || etat(l) !== 'fini');
+  }
+  return [...choix].sort((a, b) => a.recu.localeCompare(b.recu));
+}
+
+const COLONNES = [
+  ['Numéro de lot', (l) => l.lot],
+  ['Date de réception', (l) => l.recu, true],
+  ['Fournisseur', (l) => l.fournisseur],
+  ['Provenance', (l) => l.provenance],
+  ['Date de récolte', (l) => l.recolte, true],
+  ['Quantité', (l) => String(l.quantite).replace('.', ',')],
+  ['Unité', (l) => l.unite],
+  ['Espèce / nom', (l) => l.nom],
+  ['Dernier contenant vidé le', (l) => l.vide || '', true],
+  ['Garder l\'étiquette jusqu\'au', (l) => garderJusquau(l) || '', true],
+  ['Note', (l) => l.note],
+];
+
+function telecharger(nom, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nom;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+$('#exp-csv').addEventListener('click', () => {
+  const liste = lotsPeriode();
+  const esc = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
+  const lignes = [COLONNES.map(([t]) => esc(t)).join(';')]
+    .concat(liste.map((l) => COLONNES.map(([, f]) => esc(f(l))).join(';')));
+  telecharger(`registre-huitres-${aujourdhui()}.csv`, new Blob(['﻿' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+});
+
+$('#exp-pdf').addEventListener('click', async () => {
+  const liste = lotsPeriode();
+  const zone = $('#impression');
+  const lecteur = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+  let html = `<h1>Registre des mollusques (huîtres)</h1>
+    <p>Imprimé le ${dateLisible(aujourdhui())} · ${liste.length} lot(s) · Étiquettes gardées ${GARDER_JOURS} jours après le dernier contenant vidé.</p>
+    <table><thead><tr><th>Étiquette</th>${COLONNES.map(([t]) => `<th>${t}</th>`).join('')}</tr></thead><tbody>`;
+  for (const l of liste) {
+    const img = l.photo ? `<img src="${await lecteur(l.photo)}" alt="">` : '';
+    html += `<tr><td>${img}</td>${COLONNES.map(([, f, estDate]) => `<td>${echap(estDate ? (f(l) ? dateLisible(f(l)) : '') : f(l))}</td>`).join('')}</tr>`;
+  }
+  html += '</tbody></table>';
+  zone.innerHTML = html;
+  $('#dlg-menu').close();
+  await Promise.all([...zone.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+  window.print();
+});
+
+function echap(s) {
+  return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+/* ---------- Sauvegarde / récupération ---------- */
+$('#sauver').addEventListener('click', async () => {
+  const lecteur = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+  const donnees = [];
+  for (const l of lots) donnees.push({ ...l, photo: l.photo ? await lecteur(l.photo) : null });
+  const fichier = new File([JSON.stringify({ app: 'registre-huitres', version: 1, date: aujourdhui(), lots: donnees })],
+    `sauvegarde-huitres-${aujourdhui()}.json`, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+    try { await navigator.share({ files: [fichier], title: 'Sauvegarde registre des huîtres' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  telecharger(fichier.name, fichier);
+});
+
+$('#restaurer').addEventListener('change', async (e) => {
+  const fichier = e.target.files[0];
+  e.target.value = '';
+  if (!fichier) return;
+  try {
+    const data = JSON.parse(await fichier.text());
+    if (data.app !== 'registre-huitres' || !Array.isArray(data.lots)) throw new Error();
+    if (!confirm(`Récupérer ${data.lots.length} lot(s) de la copie du ${dateLisible(data.date)} ? Les lots avec le même identifiant seront remplacés.`)) return;
+    for (const l of data.lots) {
+      if (l.photo) l.photo = await (await fetch(l.photo)).blob();
+      await enregistrer(l);
+    }
+    $('#dlg-menu').close();
+    toast('Copie récupérée');
+    rafraichir();
+  } catch {
+    alert("Ce fichier n'est pas une copie du registre des huîtres.");
+  }
+});
+
+/* ---------- Divers ---------- */
+let minuterie;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(minuterie);
+  minuterie = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+$('#btn-ajouter').addEventListener('click', () => ouvrirFormulaire());
+$('#btn-menu').addEventListener('click', () => $('#dlg-menu').showModal());
+$('#lien-regles').addEventListener('click', (e) => { e.preventDefault(); $('#dlg-regles').showModal(); });
+document.querySelectorAll('[data-fermer]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+// Toucher en dehors d'une petite fenêtre la ferme
+document.querySelectorAll('dialog.petit-dlg').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+
+(async function demarrer() {
+  await ouvrirBase();
+  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+  await rafraichir();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
