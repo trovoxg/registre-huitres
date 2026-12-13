@@ -196,3 +196,76 @@ $('#exp-rapport').addEventListener('click', async () => {
     bouton.disabled = false; bouton.textContent = "Rapport complet pour l'inspecteur (PDF)";
   }
 });
+
+/* ================= Finition : mouvements ================= */
+const calme = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Barre compacte : le titre de la page se range en haut quand on fait défiler
+const barre = $('#barre-compacte');
+let barreVisible = false;
+function majBarre() {
+  const v = window.scrollY > 90;
+  if (v !== barreVisible) { barreVisible = v; barre.classList.toggle('visible', v); }
+}
+window.addEventListener('scroll', majBarre, { passive: true });
+
+// Passage d'une page à l'autre : transition douce quand le navigateur la permet
+const changerSansEffet = changerSection;
+let pret = false;
+changerSection = function (nom) {
+  const faire = () => { changerSansEffet(nom); barre.textContent = $('#titre-section').textContent; majBarre(); };
+  if (!pret || calme.matches || !document.startViewTransition) return faire();
+  document.startViewTransition(faire);
+};
+barre.textContent = $('#titre-section').textContent;
+setTimeout(() => { pret = true; }, 600);
+
+// Reflet nacré : suit l'inclinaison du téléphone (Android) ou la souris (ordinateur)
+const bandeHaut = $(".top");
+let cible = { x: 0, y: 0 }, actuel = { x: 0, y: 0 }, boucle = null;
+function anime() {
+  actuel.x += (cible.x - actuel.x) * 0.08;
+  actuel.y += (cible.y - actuel.y) * 0.08;
+  bandeHaut.style.setProperty('--tx', actuel.x.toFixed(1) + 'px');
+  bandeHaut.style.setProperty('--ty', actuel.y.toFixed(1) + 'px');
+  boucle = Math.abs(cible.x - actuel.x) + Math.abs(cible.y - actuel.y) > 0.2 ? requestAnimationFrame(anime) : null;
+}
+function viser(x, y) {
+  if (calme.matches) return;
+  cible = { x: Math.max(-60, Math.min(60, x)), y: Math.max(-40, Math.min(40, y)) };
+  if (!boucle) boucle = requestAnimationFrame(anime);
+}
+window.addEventListener('deviceorientation', (e) => {
+  if (e.gamma == null) return;
+  viser(e.gamma * 2.2, (e.beta - 45) * 1.2);
+});
+bandeHaut.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const r = bandeHaut.getBoundingClientRect();
+  viser((e.clientX - r.left - r.width / 2) / 4, (e.clientY - r.top - r.height / 2) / 3);
+});
+
+// Les pastilles rebondissent quand leur nombre change
+document.querySelectorAll('.badge').forEach((b) => {
+  let avant = b.textContent;
+  new MutationObserver(() => {
+    if (b.textContent === avant) return;
+    avant = b.textContent;
+    b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+  }).observe(b, { childList: true, characterData: true, subtree: true });
+});
+
+// Anneau : petite fête quand le dernier contrôle du jour est fait
+const anneau = $('#anneau');
+let etaitComplet = anneau.classList.contains('complet');
+let anneauPret = false;
+setTimeout(() => { anneauPret = true; etaitComplet = anneau.classList.contains('complet'); }, 1500);
+new MutationObserver(() => {
+  const c = anneau.classList.contains('complet');
+  if (anneauPret && c && !etaitComplet) {
+    anneau.classList.remove('fete'); void anneau.offsetWidth; anneau.classList.add('fete');
+    if (navigator.vibrate) navigator.vibrate([12, 60, 18]);
+    setTimeout(() => toast('Tous les contrôles du jour sont faits.'), 400);
+  }
+  etaitComplet = c;
+}).observe(anneau, { attributes: true, attributeFilter: ['class'] });

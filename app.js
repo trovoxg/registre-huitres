@@ -161,7 +161,7 @@ function afficherListe() {
   vide.hidden = vus.length > 0;
   if (!vus.length) {
     vide.textContent = q ? 'Aucun lot ne correspond.'
-      : filtre === 'cours' ? (lots.length ? 'Aucun lot en cours.' : 'Aucun lot pour l\'instant. Touche « + Nouveau lot » à la réception des huîtres.')
+      : filtre === 'cours' ? (lots.length ? 'Aucun lot en cours. Touche « + Nouveau lot » à la prochaine livraison d\'huîtres.' : 'Aucun lot pour l\'instant. Touche « + Nouveau lot » à la réception des huîtres.')
       : filtre === 'garder' ? 'Aucune étiquette à garder en ce moment.' : 'Le registre est vide.';
   }
 }

@@ -111,7 +111,7 @@ async function rafraichirTemps() {
     li.append(infos, sup);
     ul.appendChild(li);
   }
-  if (!releves.length) ul.appendChild(element('li', 'vide', 'Aucun relevé pour le moment.'));
+  if (!releves.length) ul.appendChild(element('li', 'vide', 'Aucun relevé pour le moment. Note la température de chaque appareil à l\'ouverture.'));
 }
 
 function afficherAppareils() {
@@ -553,7 +553,7 @@ async function rafraichirRefroid() {
     carte.append(form, jeter);
     zone.appendChild(carte);
   }
-  if (!enCours.length) zone.appendChild(element('p', 'vide', 'Aucun refroidissement en cours.'));
+  if (!enCours.length) zone.appendChild(element('p', 'vide', 'Aucun refroidissement en cours. Commence-en un dès qu\'un aliment cuit sort du feu.'));
 
   const ul = $('#refroid-finis');
   ul.innerHTML = '';
