@@ -112,7 +112,7 @@ function afficherListe() {
     const li = document.createElement('li');
     li.className = 'lot';
     const e = etat(l);
-    const vignette = l.photo ? `<img src="${urlPhoto(l.photo)}" alt="">` : '<div class="sans-photo">🦪</div>';
+    const vignette = l.photo ? `<img src="${urlPhoto(l.photo)}" alt="">` : '<div class="sans-photo">Pas de photo</div>';
     li.innerHTML = `${vignette}
       <div class="infos">
         <div class="num"></div>
@@ -221,7 +221,7 @@ $('#f-photo').addEventListener('change', async (e) => {
   if (!fichier) return;
   $('#f-photo-texte').textContent = 'Préparation de la photo…';
   photoForm = await reduirePhoto(fichier);
-  $('#f-photo-texte').textContent = "📷 Photo de l'étiquette";
+  $('#f-photo-texte').textContent = "+ Photo de l'étiquette";
   majApercuPhoto();
   e.target.value = '';
 });
