@@ -503,6 +503,7 @@ let minuterie;
 function toast(msg) {
   const t = $('#toast');
   t.textContent = msg; t.hidden = false;
+  if (navigator.vibrate) navigator.vibrate(12);
   clearTimeout(minuterie);
   minuterie = setTimeout(() => { t.hidden = true; }, 2600);
 }
@@ -560,6 +561,7 @@ function changerSection(nom) {
   document.querySelectorAll('[data-aller]').forEach((b) => b.classList.toggle('actif', b.dataset.aller === nom));
   $('#titre-section').textContent = titre;
   $('#date-du-jour').hidden = nom !== 'aujourdhui';
+  if (typeof majAujourdhui === 'function') majAujourdhui();   // l'anneau n'apparaît que sur Aujourd'hui
   $('#btn-menu').textContent = EXPORTS[nom] ? 'Exporter' : 'Sauvegarde';
   // la pastille glisse sous l'onglet actif
   const onglets = [...document.querySelectorAll('.sections button')];

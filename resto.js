@@ -76,7 +76,8 @@ async function rafraichirTemps() {
       toast(tropChaud(ap.type, valeur) ? 'Noté : trop chaud' : 'Température notée');
       rafraichirTemps();
     });
-    carte.append(tete, statut, form);
+    const historique = releves.filter((r) => r.appareilId === ap.id);   // du plus récent au plus ancien
+    carte.append(tete, statut, jaugeTemp(ap.type, historique[0]?.valeur), etincelle(ap.type, historique.slice(0, 14).reverse()), form);
     zone.appendChild(carte);
   }
   compte('temps', manquants);
@@ -518,7 +519,7 @@ async function rafraichirRefroid() {
     const statut = element('p', 'statut' + (e.rate ? ' rouge' : ''));
     statut.textContent = e.rate ? `Délai dépassé (objectif : ${objectif(e)})` : `Objectif : ${objectif(e)}`;
     const derniere = element('p', 'sous', `Dernière mesure : ${nombre(e.derniere.temp)} °C à ${heureDe(e.derniere.t)}`);
-    carte.append(tete, statut, derniere);
+    carte.append(tete, statut, courbeRefroid(e), derniere);
     if (e.rate) {
       if (r.mesure) carte.appendChild(element('p', 'sous', 'Mesure prise : ' + r.mesure));
       else {
@@ -683,6 +684,72 @@ $('#form-prepa').addEventListener('submit', async (e) => {
   rafraichirPrepas();
 });
 
+/* ================= Graphiques (SVG dessinés à la main, aucune librairie) ================= */
+const ECHELLE = { frigo: [-2, 12], congel: [-30, -6] };
+const borne = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Jauge : zone verte jusqu'au maximum permis, rouge au-delà, point = dernière température
+function jaugeTemp(type, valeur) {
+  const [min, max] = ECHELLE[type];
+  const pct = (v) => (borne((v - min) / (max - min), 0, 1) * 100).toFixed(1) + '%';
+  const j = element('div', 'jauge' + (valeur === undefined ? ' jauge-vide' : ''));
+  j.style.setProperty('--seuil', pct(SEUILS[type]));
+  j.innerHTML = `<div class="piste"></div><div class="repere"><span>max ${SEUILS[type]} °C</span></div>`;
+  if (valeur !== undefined) {
+    const c = element('div', 'curseur' + (tropChaud(type, valeur) ? ' hors' : ''));
+    c.style.setProperty('--pos', pct(min));
+    j.appendChild(c);
+    requestAnimationFrame(() => requestAnimationFrame(() => c.style.setProperty('--pos', pct(valeur))));   // le point glisse jusqu'à sa place
+  }
+  return j;
+}
+
+// Mini-courbe des derniers relevés, avec le maximum en pointillé
+function etincelle(type, liste) {
+  const zone = element('div', 'etincelle');
+  if (liste.length < 2) return zone;
+  const vals = liste.map((r) => Number(r.valeur));
+  const lo = Math.min(...vals, SEUILS[type]) - 1, hi = Math.max(...vals, SEUILS[type]) + 1;
+  const y = (v) => (30 - ((v - lo) / (hi - lo)) * 30).toFixed(1);
+  const pts = vals.map((v, i) => `${((i / (vals.length - 1)) * 100).toFixed(1)},${y(v)}`).join(' ');
+  zone.innerHTML = `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+    <line class="ligne-max" x1="0" x2="100" y1="${y(SEUILS[type])}" y2="${y(SEUILS[type])}"/>
+    <polyline class="ligne-temp" points="${pts}"/></svg>`;
+  zone.appendChild(element('span', 'sous', `${vals.length} derniers relevés`));
+  return zone;
+}
+
+// Courbe de refroidissement : mesures, limite du MAPAQ (60 → 21 °C en 2 h, puis 4 °C), heure actuelle
+function courbeRefroid(e) {
+  const W = 320, H = 140, G = 30, D = 10, T = 10, B = 22;
+  const t0 = e.debut;
+  const t1 = Math.max(t0 + 6 * HEURE, e.derniere.t, e.fini ? 0 : Date.now());
+  const yMax = Math.max(70, ...e.m.map((x) => x.temp + 5));
+  const x = (t) => (G + ((t - t0) / (t1 - t0)) * (W - G - D)).toFixed(1);
+  const y = (v) => (T + (1 - borne(v, 0, yMax) / yMax) * (H - T - B)).toFixed(1);
+  const lim = [[t0, 60], [e.dl21, 21], [e.dl4, 4], [t1, 4]];
+  const limPts = lim.map(([t, v]) => `${x(t)},${y(v)}`).join(' ');
+  const zone = `${x(t0)},${y(yMax)} ${limPts} ${x(t1)},${y(yMax)}`;
+  const mes = e.m.map((p) => `${x(p.t)},${y(p.temp)}`).join(' ');
+  const points = e.m.map((p) => {
+    const hors = (p.t > e.dl21 && p.temp > 21) || (p.t > e.dl4 && p.temp > 4);
+    return `<circle class="point${hors ? ' hors' : ''}" cx="${x(p.t)}" cy="${y(p.temp)}" r="3.6"/>`;
+  }).join('');
+  const lignes = [60, 21, 4].map((v) => `<line class="grille" x1="${G}" x2="${W - D}" y1="${y(v)}" y2="${y(v)}"/><text x="${G - 5}" y="${(Number(y(v)) + 3).toFixed(1)}" text-anchor="end">${v}°</text>`).join('');
+  const heures = [[t0, heureDe(t0)], [t0 + 2 * HEURE, '+2 h'], [t0 + 6 * HEURE, '+6 h']]
+    .map(([t, txt], i) => `<text x="${x(t)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}">${txt}</text>`).join('');
+  const maintenant = e.fini ? '' : `<line class="maintenant" x1="${x(Date.now())}" x2="${x(Date.now())}" y1="${T}" y2="${H - B}"/>`;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'courbe');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Courbe de refroidissement comparée à la limite permise');
+  svg.innerHTML = `${lignes}<polygon class="zone-chaude" points="${zone}"/><polyline class="limite" points="${limPts}"/>
+    <text class="texte-limite" x="${(Number(x(e.dl21)) + 4).toFixed(1)}" y="${(Number(y(21)) - 5).toFixed(1)}">limite</text>
+    ${maintenant}<polyline class="mesures" pathLength="1" points="${mes}"/>${points}${heures}`;
+  return svg;
+}
+
 /* ================= Aujourd'hui : ce qui reste à faire ================= */
 function majAujourdhui() {
   const zone = $('#a-faire');
@@ -729,6 +796,18 @@ function majAujourdhui() {
     zone.appendChild(b);
   }
   if (!items.length) zone.appendChild(element('p', 'tout-bon', "Rien d'urgent : tout est à jour."));
+
+  // Anneau : relevés de température (2 par appareil) + tâches « chaque jour »
+  const quotidiennes = taches.filter((t) => t.quotidienne);
+  const total = appareils().length * 2 + quotidiennes.length;
+  const faits = appareils().reduce((n, ap) => n + Math.min(2, releves.filter((r) => r.appareilId === ap.id && r.date === auj).length), 0)
+    + quotidiennes.filter(estFaite).length;
+  const anneau = $('#anneau');
+  anneau.hidden = sectionActive !== 'aujourdhui' || !total;
+  $('#anneau-chiffre').textContent = `${faits}/${total}`;
+  anneau.classList.toggle('complet', total > 0 && faits === total);
+  anneau.setAttribute('aria-label', `${faits} contrôles faits sur ${total} aujourd'hui`);
+  anneau.querySelector('.progres').style.strokeDasharray = `${total ? (faits / total) * 100 : 0} 100`;
 
   const urgents = items.filter((i) => i[0] === 'rouge' || i[0] === 'orange').length;
   $('#n-aujourdhui').textContent = urgents || '';
