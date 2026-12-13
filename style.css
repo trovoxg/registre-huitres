@@ -19,7 +19,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+body { margin: 0; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 button, input, select, textarea { font: inherit; color: inherit; }
 
 .top {
@@ -28,7 +28,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   background: var(--mer); color: #fff;
 }
-.top h1 { font-size: 1.15rem; margin: 0; letter-spacing: .01em; }
+.top h1 { font-size: 1.3rem; margin: 0; letter-spacing: .01em; }
 .top .ghost { color: #fff; border-color: rgba(255,255,255,.35); }
 
 main { max-width: 720px; margin: 0 auto; padding: 12px 14px; }
@@ -84,12 +84,6 @@ button.lien { border: 0; background: none; color: var(--mer); text-decoration: u
   border-radius: 12px; padding: 12px 16px; font-weight: 600; cursor: pointer;
 }
 
-.fab {
-  position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  background: var(--mer); color: #fff; border: 0; border-radius: 999px;
-  padding: 16px 28px; font-size: 1.1rem; box-shadow: 0 6px 18px rgba(20,50,58,.35); z-index: 6;
-}
 
 dialog { border: 0; padding: 0; color: var(--encre); }
 dialog::backdrop { background: rgba(10,20,25,.45); }
@@ -103,7 +97,7 @@ dialog.plein > form { display: flex; flex-direction: column; height: 100%; }
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: calc(8px + env(safe-area-inset-top)) 10px 8px; background: var(--carte); border-bottom: 1px solid var(--ligne);
 }
-.dlg-tete h2 { font-size: 1.05rem; margin: 0; }
+.dlg-tete h2 { font-size: 1rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dlg-corps { padding: 16px; overflow-y: auto; flex: 1; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
 .dlg-corps label, .petit-dlg label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 14px; }
 .dlg-corps input, .dlg-corps select, .dlg-corps textarea, .petit-dlg input, .petit-dlg select {
@@ -144,26 +138,36 @@ dialog.plein > form { display: flex; flex-direction: column; height: 100%; }
 .actions-detail { display: grid; gap: 10px; }
 
 #toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(90px + env(safe-area-inset-bottom));
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(78px + env(safe-area-inset-bottom));
   background: var(--encre); color: #fff; padding: 12px 18px; border-radius: 999px; z-index: 50; font-weight: 600;
 }
 
-/* Sections Huîtres / Tâches */
+/* Barre des sections, en bas comme une app */
 .sections {
-  display: flex; background: var(--mer); padding: 0 10px 10px; gap: 8px; position: sticky; top: calc(54px + env(safe-area-inset-top)); z-index: 5;
-  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: grid; grid-template-columns: repeat(6, 1fr);
+  background: var(--carte); border-top: 1px solid var(--ligne);
+  padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
 }
-.sections::-webkit-scrollbar { display: none; }
-.sections button { flex: none; background: transparent; color: #cfe0e3; border: 1px solid rgba(255,255,255,.25); min-height: 44px; padding: 8px 14px; white-space: nowrap; }
-.sections button.actif { background: #fff; color: var(--mer); border-color: #fff; }
-.badge { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: rgba(255,255,255,.2); font-size: .78rem; }
-.sections button.actif .badge { background: var(--mer-clair); }
-.badge.rouge, .sections button.actif .badge.rouge { background: var(--rouge); color: #fff; }
+.sections button {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: none; border: 0; border-radius: 10px; padding: 6px 0 4px; min-height: 54px;
+  color: var(--doux); font-weight: 500; font-size: .68rem;
+}
+.sections svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sections button.actif { color: var(--mer); font-weight: 700; }
+.sections button.actif svg { stroke-width: 2.2; }
+.badge {
+  position: absolute; top: 2px; left: calc(50% + 6px);
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: var(--mer); color: #fff; font-size: .68rem; font-weight: 700; line-height: 18px; text-align: center;
+}
+.badge.rouge { background: var(--rouge); }
 .badge:empty { display: none; }
 
 .etat.jeter { background: #f6dcdc; color: var(--rouge); }
 .bandeau-jeter { width: 100%; margin-top: 12px; text-align: left; background: #f6dcdc; color: var(--rouge); border-color: #e6c2c2; }
-button.large { display: block; width: 100%; margin: 4px 0 8px; padding: 14px; font-size: 1.05rem; }
+button.large { display: block; width: 100%; margin: 4px 0 12px; padding: 14px; font-size: 1.05rem; }
 button.centre { display: block; margin: 10px auto; }
 
 /* Cartes des appareils de froid */

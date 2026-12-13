@@ -48,7 +48,7 @@ async function rafraichirTemps() {
     if (duJour.length < 2) manquants++;
     const carte = element('div', 'carte');
     const tete = element('div', 'carte-tete');
-    tete.append(element('b', '', ap.nom), element('span', 'sous', `${NOM_TYPE[ap.type]} · max ${SEUILS[ap.type]} °C`));
+    tete.append(element('b', '', ap.nom), element('span', 'sous', `${ap.nom === NOM_TYPE[ap.type] ? '' : NOM_TYPE[ap.type] + ' · '}max ${SEUILS[ap.type]} °C`));
     const statut = element('p', 'statut');
     if (!duJour.length) {
       statut.classList.add('rouge');
@@ -184,7 +184,7 @@ function majTempReception() { $('#rec-temp-zone').hidden = $('#rec-type').value 
 function ouvrirReception(r) {
   receptionEnEdition = r || null;
   $('#form-reception').reset();
-  $('#rec-titre').textContent = r ? 'Modifier la réception' : 'Nouvelle réception';
+  $('#rec-titre').textContent = r ? 'Modifier la livraison' : 'Nouvelle livraison';
   $('#rec-date').value = r?.date || aujourdhui();
   $('#rec-fournisseur').value = r?.fournisseur || '';
   $('#rec-produits').value = r?.produits || '';
@@ -215,19 +215,19 @@ $('#form-reception').addEventListener('submit', async (e) => {
   };
   await sauver('receptions', r);
   $('#dlg-reception').close();
-  toast(tropChaud(type, temp) ? `Noté : trop chaud (max ${SEUILS[type]} °C)` : 'Réception notée');
+  toast(tropChaud(type, temp) ? `Noté : trop chaud (max ${SEUILS[type]} °C)` : 'Livraison notée');
   await rafraichirReceptions();
   remplirFournisseurs();
 });
 $('#rec-supprimer').addEventListener('click', async () => {
-  if (!receptionEnEdition || !confirm('Supprimer cette réception ?')) return;
+  if (!receptionEnEdition || !confirm('Supprimer cette livraison ?')) return;
   await effacer('receptions', receptionEnEdition.id);
   $('#dlg-reception').close();
   rafraichirReceptions();
 });
 
 EXPORTS.receptions = () => ({
-  titre: 'Réception de marchandise', fichier: 'receptions',
+  titre: 'Réception de marchandise (livraisons)', fichier: 'livraisons',
   note: 'Produit réfrigéré : max 4 °C · congelé : max -18 °C.',
   lignes: dansPeriode(receptions, 'date').map((r) => ({ ...r, horsNorme: r.etat === 'probleme' || tropChaud(r.type, r.temp) })),
   colonnes: [
@@ -393,6 +393,7 @@ async function rafraichirCommandes() {
   $('#n-commandes').textContent = articles.filter((a) => a.manque).length || '';
 }
 
+$('#btn-article').addEventListener('click', () => { $('#form-article').reset(); $('#dlg-article').showModal(); });
 $('#form-article').addEventListener('submit', async (e) => {
   e.preventDefault();
   const nom = $('#a-nom').value.trim();
@@ -401,6 +402,7 @@ $('#form-article').addEventListener('submit', async (e) => {
   await sauver('articles', { id: nouvelId(), nom, fournisseur, manque: false, qte: '', cree: Date.now() });
   $('#a-nom').value = '';
   $('#a-nom').focus();
+  toast(`${nom} ajouté`);
   await rafraichirCommandes();
   remplirFournisseurs();
 });

@@ -116,11 +116,12 @@ function afficherListe() {
   }
 
   const aides = {
-    cours: 'Les lots reçus dont il reste des huîtres. Touche « Vidé » quand le dernier contenant est fini.',
-    garder: `Lots vidés : garde l'étiquette ${GARDER_JOURS} jours après la date où le contenant a été vidé.`,
-    tout: 'Tout le registre, du plus récent au plus ancien.',
+    cours: 'Touche « Vidé » quand le dernier contenant est fini.',
+    garder: `Étiquettes à garder ${GARDER_JOURS} jours après le contenant vidé.`,
+    tout: '',
   };
-  $('#aide-filtre').textContent = q ? `Recherche dans tout le registre : ${vus.length} résultat(s)` : aides[filtre];
+  $('#aide-filtre').textContent = q ? `${vus.length} résultat(s) dans tout le registre` : aides[filtre];
+  $('#aide-filtre').hidden = !$('#aide-filtre').textContent;
 
   const ul = $('#liste');
   ul.innerHTML = '';
@@ -510,7 +511,7 @@ $('#btn-menu').addEventListener('click', () => {
   const ex = EXPORTS[sectionActive];
   $('#export-section').hidden = !ex;
   $('#note-huitres').hidden = sectionActive !== 'huitres';
-  if (ex) $('#export-titre').textContent = 'Exporter : ' + $(`.sections [data-section="${sectionActive}"]`).firstChild.textContent.trim();
+  if (ex) $('#export-titre').textContent = 'Exporter : ' + $(`.sections [data-section="${sectionActive}"]`).dataset.titre;
   $('#dlg-menu').showModal();
 });
 $('#bandeau-jeter').addEventListener('click', () => document.querySelector('.onglets [data-filtre="garder"]').click());
@@ -542,13 +543,14 @@ function changerSection(nom) {
   localStorage.setItem('section', nom);
   document.querySelectorAll('.sections button').forEach((b) => {
     b.classList.toggle('actif', b.dataset.section === nom);
-    if (b.dataset.section === nom) b.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   });
   for (const b of document.querySelectorAll('.sections button')) {
     const vue = b.dataset.section === 'huitres' ? '#vue-liste' : '#vue-' + b.dataset.section;
     $(vue).hidden = b.dataset.section !== nom;
   }
-  $('#btn-ajouter').hidden = nom !== 'huitres';
+  const bouton = $(`.sections [data-section="${nom}"]`);
+  $('#titre-section').textContent = bouton.dataset.titre;
+  $('#btn-menu').textContent = EXPORTS[nom] ? 'Exporter' : 'Sauvegarde';
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.sections button').forEach((b) => b.addEventListener('click', () => changerSection(b.dataset.section)));

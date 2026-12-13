@@ -14,20 +14,21 @@
 </head>
 <body>
 <header class="top">
-  <h1>Registre du restaurant</h1>
+  <h1 id="titre-section">Huîtres</h1>
   <button id="btn-menu" class="ghost" aria-label="Exporter et options">Exporter</button>
 </header>
 
-<nav class="sections">
-  <button data-section="huitres" class="actif">Huîtres <span id="n-huitres" class="badge rouge"></span></button>
-  <button data-section="temps">Températures <span id="n-temps" class="badge rouge"></span></button>
-  <button data-section="taches">Tâches <span id="n-taches" class="badge"></span></button>
-  <button data-section="commandes">Commandes <span id="n-commandes" class="badge"></span></button>
-  <button data-section="receptions">Réceptions</button>
-  <button data-section="pertes">Pertes</button>
+<nav class="sections" aria-label="Sections">
+  <button data-section="huitres" data-titre="Huîtres" class="actif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13c0-5 3.6-8 8-8s8 3 8 8c0 3.3-3.6 6-8 6s-8-2.7-8-6z"/><path d="M7.5 13c1-2.4 2.6-4 4.5-4s3.5 1.6 4.5 4"/></svg><span class="nom">Huîtres</span> <span id="n-huitres" class="badge rouge"></span></button>
+  <button data-section="temps" data-titre="Températures"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg><span class="nom">Frigos</span> <span id="n-temps" class="badge rouge"></span></button>
+  <button data-section="taches" data-titre="Tâches"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span class="nom">Tâches</span> <span id="n-taches" class="badge"></span></button>
+  <button data-section="commandes" data-titre="Commandes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6v3H9z"/><path d="M15 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg><span class="nom">Commandes</span> <span id="n-commandes" class="badge"></span></button>
+  <button data-section="receptions" data-titre="Livraisons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h11v9.5H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span class="nom">Livraisons</span></button>
+  <button data-section="pertes" data-titre="Pertes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg><span class="nom">Pertes</span></button>
 </nav>
 
 <main id="vue-liste">
+  <button id="btn-ajouter" class="primaire large">+ Nouveau lot</button>
   <div class="recherche">
     <input id="q" type="search" placeholder="Chercher un numéro de lot, un fournisseur…" autocomplete="off" inputmode="search">
   </div>
@@ -57,7 +58,7 @@
 </main>
 
 <main id="vue-temps" hidden>
-  <p class="aide">Note la température 2 fois par jour (ouverture et fermeture). Maximum : 4 °C au réfrigérateur, -18 °C au congélateur (MAPAQ).</p>
+  <p class="aide">Deux relevés par jour, à l'ouverture et à la fermeture. Maximum 4 °C au frigo, -18 °C au congélateur.</p>
   <div id="appareils" class="cartes"></div>
   <button id="gerer-appareils" class="ghost centre">Ajouter ou retirer un appareil</button>
   <h2 class="titre-groupe">Derniers relevés</h2>
@@ -65,10 +66,9 @@
 </main>
 
 <main id="vue-receptions" hidden>
-  <button id="btn-reception" class="primaire large">+ Nouvelle réception</button>
-  <p class="aide">Une ligne par livraison : fournisseur, produits, température du produit froid à l'arrivée, problème s'il y en a. Pour des huîtres, ajoute aussi le lot dans « Huîtres ».</p>
+  <button id="btn-reception" class="primaire large">+ Nouvelle livraison</button>
   <ul id="liste-receptions" class="liste-simple"></ul>
-  <p id="receptions-vide" class="vide" hidden>Aucune réception notée.</p>
+  <p id="receptions-vide" class="vide" hidden>Aucune livraison notée.</p>
 </main>
 
 <main id="vue-pertes" hidden>
@@ -79,18 +79,30 @@
 </main>
 
 <main id="vue-commandes" hidden>
-  <form id="form-article" class="ajout-tache">
-    <input id="a-nom" placeholder="Produit (ex. citrons)" autocomplete="off" required>
-    <input id="a-fournisseur" placeholder="Fournisseur" list="liste-tous-fournisseurs" autocomplete="off" required>
-    <button type="submit" class="primaire">Ajouter</button>
-  </form>
-  <p class="aide">Coche ce qui manque et écris la quantité. Ensuite, envoie la commande au fournisseur par texto ou par courriel.</p>
+  <button id="btn-article" class="primaire large">+ Ajouter un produit</button>
+  <p class="aide">Coche ce qui manque, puis envoie la commande au fournisseur.</p>
   <div id="groupes-commandes"></div>
   <p id="commandes-vide" class="vide" hidden>Ajoute les produits que tu commandes souvent, avec leur fournisseur. Ils restent dans la liste pour la prochaine fois.</p>
 </main>
 <datalist id="liste-tous-fournisseurs"></datalist>
 
-<button id="btn-ajouter" class="fab">+ Nouveau lot</button>
+
+<!-- Produit habituel à commander -->
+<dialog id="dlg-article" class="petit-dlg">
+  <form id="form-article">
+    <h2>Ajouter un produit</h2>
+    <label>Produit
+      <input id="a-nom" placeholder="ex. citrons" autocomplete="off" required>
+    </label>
+    <label>Fournisseur
+      <input id="a-fournisseur" list="liste-tous-fournisseurs" autocomplete="off" required>
+    </label>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Terminé</button>
+      <button type="submit" class="primaire">Ajouter</button>
+    </div>
+  </form>
+</dialog>
 
 <!-- Appareils de froid -->
 <dialog id="dlg-appareils" class="petit-dlg">
@@ -118,10 +130,11 @@
   <form id="form-reception" method="dialog">
     <header class="dlg-tete">
       <button type="button" class="ghost" data-fermer>Annuler</button>
-      <h2 id="rec-titre">Réception</h2>
+      <h2 id="rec-titre">Livraison</h2>
       <button type="submit" class="primaire petit">Enregistrer</button>
     </header>
     <div class="dlg-corps">
+      <p class="aide">Des huîtres ? Ajoute aussi le lot dans Huîtres pour l'étiquette.</p>
       <label>Date *
         <input id="rec-date" type="date" required>
       </label>
@@ -152,7 +165,7 @@
       <label>Note (manque, produit refusé, crédit demandé…)
         <textarea id="rec-note" rows="2"></textarea>
       </label>
-      <button type="button" id="rec-supprimer" class="danger" hidden>Supprimer cette réception</button>
+      <button type="button" id="rec-supprimer" class="danger" hidden>Supprimer cette livraison</button>
     </div>
   </form>
 </dialog>
