@@ -14,7 +14,7 @@ function heureMaintenant() {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
-const heureLisible = (h) => (h ? h.replace(':', ' h ') : '');
+const heureLisible = (h) => (h ? h.replace(':', '\u00a0h\u00a0') : '');
 const lire = (cle, defaut) => { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } };
 const ecrire = (cle, val) => localStorage.setItem(cle, JSON.stringify(val));
 
@@ -26,7 +26,7 @@ function element(tag, classe, texte) {
 }
 
 async function rafraichirResto() {
-  await Promise.all([rafraichirTemps(), rafraichirReceptions(), rafraichirPertes(), rafraichirCommandes()]);
+  await Promise.all([rafraichirTemps(), rafraichirReceptions(), rafraichirPertes(), rafraichirCommandes(), rafraichirRefroid(), rafraichirPrepas()]);
   remplirFournisseurs();
 }
 
@@ -79,7 +79,8 @@ async function rafraichirTemps() {
     carte.append(tete, statut, form);
     zone.appendChild(carte);
   }
-  $('#n-temps').textContent = manquants || '';
+  compte('temps', manquants);
+  majAujourdhui();
 
   const ul = $('#releves');
   ul.innerHTML = '';
@@ -391,6 +392,7 @@ async function rafraichirCommandes() {
   }
   $('#commandes-vide').hidden = articles.length > 0;
   $('#n-commandes').textContent = articles.filter((a) => a.manque).length || '';
+  majAujourdhui();
 }
 
 $('#btn-article').addEventListener('click', () => { $('#form-article').reset(); $('#dlg-article').showModal(); });
@@ -469,3 +471,262 @@ function remplirFournisseurs() {
   [...noms].sort((a, b) => a.localeCompare(b, 'fr')).forEach((v) => { const o = element('option'); o.value = v; dl.appendChild(o); });
 }
 
+
+/* ================= Refroidissement des aliments cuits =================
+   MAPAQ : de 60 °C à 21 °C en moins de 2 h, puis de 21 °C à 4 °C en moins de 4 h de plus. */
+const HEURE = 3600000;
+let refroids = [];
+const pad2 = (n) => String(n).padStart(2, '0');
+const heureDe = (t) => { const d = new Date(t); return `${d.getHours()}\u00a0h\u00a0${pad2(d.getMinutes())}`; };
+const dateDe = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+function duree(ms) {
+  const min = Math.max(0, Math.round(ms / 60000));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${pad2(min % 60)}`;
+}
+
+function evalRefroid(r) {
+  const m = [...r.mesures].sort((a, b) => a.t - b.t);
+  const debut = m[0].t;
+  const dl21 = debut + 2 * HEURE;
+  const t21 = m.find((x) => x.temp <= 21)?.t;
+  const dl4 = t21 !== undefined && t21 <= dl21 ? t21 + 4 * HEURE : debut + 6 * HEURE;
+  const t4 = m.find((x) => x.temp <= 4)?.t;
+  const maintenant = Date.now();
+  const rate21 = t21 === undefined ? maintenant > dl21 : t21 > dl21;
+  const rate4 = t4 === undefined ? maintenant > dl4 : t4 > dl4;
+  const fini = t4 !== undefined || !!r.jete;
+  const conforme = !r.jete && t4 !== undefined && !rate21 && !rate4;
+  return { m, debut, dl21, dl4, t21, t4, rate: rate21 || rate4, fini, conforme, derniere: m[m.length - 1] };
+}
+function objectif(e) {
+  return e.t21 === undefined ? `21 °C avant ${heureDe(e.dl21)}` : `4 °C avant ${heureDe(e.dl4)}`;
+}
+
+async function rafraichirRefroid() {
+  refroids = (await tousDe('refroid')).sort((a, b) => b.mesures[0].t - a.mesures[0].t);
+  const enCours = refroids.filter((r) => !evalRefroid(r).fini);
+  const finis = refroids.filter((r) => evalRefroid(r).fini);
+  compte('refroid', enCours.length);
+
+  const zone = $('#refroid-encours');
+  zone.innerHTML = '';
+  for (const r of enCours) {
+    const e = evalRefroid(r);
+    const carte = element('div', 'carte' + (e.rate ? ' alerte' : ''));
+    const tete = element('div', 'carte-tete');
+    tete.append(element('b', '', r.aliment), element('span', 'sous', `Commencé à ${heureDe(e.debut)} · il y a ${duree(Date.now() - e.debut)}`));
+    const statut = element('p', 'statut' + (e.rate ? ' rouge' : ''));
+    statut.textContent = e.rate ? `Délai dépassé (objectif : ${objectif(e)})` : `Objectif : ${objectif(e)}`;
+    const derniere = element('p', 'sous', `Dernière mesure : ${nombre(e.derniere.temp)} °C à ${heureDe(e.derniere.t)}`);
+    carte.append(tete, statut, derniere);
+    if (e.rate) {
+      if (r.mesure) carte.appendChild(element('p', 'sous', 'Mesure prise : ' + r.mesure));
+      else {
+        const b = element('button', 'lien', 'Noter ce que tu as fait');
+        b.onclick = async () => { const m = prompt("Délai dépassé. Qu'as-tu fait ? (ex. jeté, réchauffé)"); if (m) { r.mesure = m; await sauver('refroid', r); rafraichirRefroid(); } };
+        carte.appendChild(b);
+      }
+    }
+    const form = element('form', 'saisie');
+    const champ = element('input');
+    champ.type = 'number'; champ.step = '0.1'; champ.required = true; champ.placeholder = '°C';
+    champ.setAttribute('aria-label', `Température de ${r.aliment}`);
+    form.append(champ, element('button', 'primaire', 'Noter'));
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const temp = Number(champ.value);
+      if (!Number.isFinite(temp)) return;
+      r.mesures.push({ t: Date.now(), temp });
+      const apres = evalRefroid(r);
+      if (apres.rate && !r.mesure) r.mesure = prompt(`Le délai est dépassé pour ${r.aliment}.\nQu'as-tu fait ? (ex. jeté, réchauffé)`) || '';
+      await sauver('refroid', r);
+      if (apres.t4 !== undefined) toast(apres.conforme ? 'Refroidissement terminé : conforme' : 'Refroidissement terminé : hors délai');
+      else toast('Température notée');
+      rafraichirRefroid();
+    });
+    const jeter = element('button', 'ghost petit-lien', 'Jeté');
+    jeter.onclick = async () => {
+      if (!confirm(`${r.aliment} a été jeté ? Le refroidissement sera arrêté.`)) return;
+      r.jete = true; await sauver('refroid', r); rafraichirRefroid();
+    };
+    carte.append(form, jeter);
+    zone.appendChild(carte);
+  }
+  if (!enCours.length) zone.appendChild(element('p', 'vide', 'Aucun refroidissement en cours.'));
+
+  const ul = $('#refroid-finis');
+  ul.innerHTML = '';
+  $('#titre-refroid-finis').hidden = !finis.length;
+  for (const r of finis.slice(0, 30)) {
+    const e = evalRefroid(r);
+    const li = element('li', 'ligne');
+    const infos = element('div', 'infos');
+    const fin = r.jete ? 'jeté' : `4 °C à ${heureDe(e.t4)}`;
+    infos.append(element('div', 'titre', r.aliment), element('div', 'meta', `${dateLisible(dateDe(e.debut))} · ${nombre(e.m[0].temp)} °C à ${heureDe(e.debut)} → ${fin}`));
+    infos.appendChild(element('span', 'tag ' + (e.conforme ? 'vert' : 'rouge'), r.jete ? 'Jeté' : e.conforme ? 'Conforme' : 'Hors délai'));
+    if (r.mesure) infos.appendChild(element('div', 'meta', 'Mesure prise : ' + r.mesure));
+    const sup = element('button', 'ghost suppr', '✕');
+    sup.setAttribute('aria-label', 'Supprimer');
+    sup.onclick = async () => { if (!confirm(`Supprimer le refroidissement de ${r.aliment} ?`)) return; await effacer('refroid', r.id); rafraichirRefroid(); };
+    li.append(infos, sup);
+    ul.appendChild(li);
+  }
+  const dl = $('#liste-aliments-refroid');
+  dl.innerHTML = '';
+  [...new Set(refroids.map((r) => r.aliment))].sort().forEach((v) => { const o = element('option'); o.value = v; dl.appendChild(o); });
+  majAujourdhui();
+}
+
+$('#btn-refroid').addEventListener('click', () => {
+  $('#form-refroid').reset();
+  $('#rf-heure').value = heureMaintenant();
+  $('#dlg-refroid').showModal();
+});
+$('#form-refroid').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const [h, m] = $('#rf-heure').value.split(':').map(Number);
+  const d = new Date(); d.setHours(h, m, 0, 0);
+  if (d.getTime() > Date.now() + 10 * 60000) d.setDate(d.getDate() - 1);   // une heure « dans le futur » = hier soir
+  await sauver('refroid', { id: nouvelId(), aliment: $('#rf-aliment').value.trim(), mesures: [{ t: d.getTime(), temp: Number($('#rf-temp').value) }], jete: false, mesure: '', cree: Date.now() });
+  $('#dlg-refroid').close();
+  toast('Refroidissement commencé');
+  rafraichirRefroid();
+});
+// Les délais avancent avec l'heure : on remet l'affichage à jour chaque minute.
+setInterval(() => { if (db && !document.hidden) { rafraichirRefroid(); } }, 60000);
+
+EXPORTS.refroid = () => ({
+  titre: 'Refroidissement des aliments cuits', fichier: 'refroidissement',
+  note: 'De 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus (MAPAQ).',
+  lignes: dansPeriode(refroids.map((r) => { const e = evalRefroid(r); return { ...r, e, date: dateDe(e.debut), horsNorme: e.fini && !e.conforme }; }), 'date'),
+  colonnes: [
+    ['Date', (r) => r.date, true],
+    ['Aliment', (r) => r.aliment],
+    ['Début', (r) => heureDe(r.e.debut)],
+    ['Température de départ (°C)', (r) => nombre(r.e.m[0].temp)],
+    ['21 °C atteint à', (r) => (r.e.t21 !== undefined ? heureDe(r.e.t21) : '')],
+    ['4 °C atteint à', (r) => (r.e.t4 !== undefined ? heureDe(r.e.t4) : '')],
+    ['Résultat', (r) => (r.jete ? 'Jeté' : !r.e.fini ? 'En cours' : r.e.conforme ? 'Conforme' : 'Hors délai')],
+    ['Mesures', (r) => r.e.m.map((x) => `${heureDe(x.t)} : ${nombre(x.temp)} °C`).join(' ; ')],
+    ['Mesure prise', (r) => r.mesure],
+  ],
+});
+
+/* ================= Préparations (date limite) ================= */
+let prepas = [];
+const durees = () => lire('dureesPrepas', {});
+
+async function rafraichirPrepas() {
+  prepas = (await tousDe('prepas')).sort((a, b) => a.limite.localeCompare(b.limite) || a.cree - b.cree);
+  const auj = aujourdhui();
+  const demain = ajouterJours(auj, 1);
+  const groupes = [
+    ['Date dépassée : à jeter', 'rouge', prepas.filter((p) => p.limite < auj)],
+    ["Dernier jour aujourd'hui", 'orange', prepas.filter((p) => p.limite === auj)],
+    ['Dernier jour demain', '', prepas.filter((p) => p.limite === demain)],
+    ['Plus tard', '', prepas.filter((p) => p.limite > demain)],
+  ];
+  const zone = $('#prepas-groupes');
+  zone.innerHTML = '';
+  for (const [titre, niveau, liste] of groupes) {
+    if (!liste.length) continue;
+    zone.appendChild(element('h2', 'titre-groupe ' + niveau, `${titre} (${liste.length})`));
+    const ul = element('ul', 'liste-simple');
+    for (const p of liste) {
+      const li = element('li', 'ligne' + (niveau ? ' ' + niveau : ''));
+      const infos = element('div', 'infos');
+      infos.append(element('div', 'titre', p.produit), element('div', 'meta', `Fait le ${dateLisible(p.fait)} · jusqu'au ${dateLisible(p.limite)}`));
+      const b = element('button', 'vider', 'Fini');
+      b.setAttribute('aria-label', `${p.produit} utilisé ou jeté`);
+      b.onclick = async () => { await effacer('prepas', p.id); toast(`${p.produit} retiré`); rafraichirPrepas(); };
+      li.append(infos, b);
+      ul.appendChild(li);
+    }
+    zone.appendChild(ul);
+  }
+  $('#prepas-vide').hidden = prepas.length > 0;
+  $('#n-prepas').textContent = groupes[0][2].length + groupes[1][2].length || '';
+  const dl = $('#liste-produits-prepas');
+  dl.innerHTML = '';
+  [...new Set([...Object.keys(durees()), ...prepas.map((p) => p.produit)])].sort().forEach((v) => { const o = element('option'); o.value = v; dl.appendChild(o); });
+  majAujourdhui();
+}
+
+function majLimitePrepa() {
+  const j = $('#pr-jours').value, f = $('#pr-date').value;
+  $('#pr-limite').textContent = j !== '' && f ? `À utiliser jusqu'au ${dateLisible(ajouterJours(f, Number(j)))} inclus.` : '';
+  document.querySelectorAll('#pr-puces button').forEach((b) => b.classList.toggle('actif', b.dataset.jours === j));
+}
+$('#btn-prepa').addEventListener('click', () => {
+  $('#form-prepa').reset();
+  $('#pr-date').value = aujourdhui();
+  $('#pr-jours').value = 3;
+  majLimitePrepa();
+  $('#dlg-prepa').showModal();
+});
+$('#pr-produit').addEventListener('input', () => {
+  const j = durees()[$('#pr-produit').value.trim()];
+  if (j !== undefined) { $('#pr-jours').value = j; majLimitePrepa(); }
+});
+$('#pr-jours').addEventListener('input', majLimitePrepa);
+$('#pr-date').addEventListener('input', majLimitePrepa);
+document.querySelectorAll('#pr-puces button').forEach((b) => b.addEventListener('click', () => { $('#pr-jours').value = b.dataset.jours; majLimitePrepa(); }));
+$('#form-prepa').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const produit = $('#pr-produit').value.trim();
+  const jours = Number($('#pr-jours').value);
+  const fait = $('#pr-date').value;
+  await sauver('prepas', { id: nouvelId(), produit, fait, jours, limite: ajouterJours(fait, jours), cree: Date.now() });
+  ecrire('dureesPrepas', { ...durees(), [produit]: jours });   // on se souvient de la durée pour la prochaine fois
+  $('#dlg-prepa').close();
+  toast(`${produit} : jusqu'au ${dateLisible(ajouterJours(fait, jours))}`);
+  rafraichirPrepas();
+});
+
+/* ================= Aujourd'hui : ce qui reste à faire ================= */
+function majAujourdhui() {
+  const zone = $('#a-faire');
+  if (!zone || !db) return;
+  const d = new Date().toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#date-du-jour').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+  const auj = aujourdhui();
+  const items = [];   // [niveau, titre, texte, page]
+
+  let relevesManquants = 0;
+  for (const ap of appareils()) relevesManquants += Math.max(0, 2 - releves.filter((r) => r.appareilId === ap.id && r.date === auj).length);
+  if (relevesManquants) items.push(['orange', 'Températures', `${relevesManquants} relevé(s) à faire aujourd'hui`, 'temps']);
+
+  let refroidsEnRetard = 0;
+  for (const r of refroids) {
+    const e = evalRefroid(r);
+    if (e.fini) continue;
+    if (e.rate) refroidsEnRetard++;
+    items.push([e.rate ? 'rouge' : 'orange', 'Refroidissement', `${r.aliment} : ${e.rate ? 'délai dépassé' : 'objectif ' + objectif(e)}`, 'refroid']);
+  }
+
+  const prepasPassees = prepas.filter((p) => p.limite < auj).length;
+  const prepasAuj = prepas.filter((p) => p.limite === auj).length;
+  if (prepasPassees) items.push(['rouge', 'Préparations', `${prepasPassees} à jeter (date dépassée)`, 'prepas']);
+  if (prepasAuj) items.push(['orange', 'Préparations', `${prepasAuj} à utiliser aujourd'hui (dernier jour)`, 'prepas']);
+
+  const etiquettes = lots.filter((l) => etat(l) === 'jeter').length;
+  if (etiquettes) items.push(['orange', 'Huîtres', `${etiquettes} étiquette(s) peuvent être jetées`, 'huitres']);
+
+  const aCommander = articles.filter((a) => a.manque).length;
+  if (aCommander) items.push(['', 'Commandes', `${aCommander} produit(s) coché(s), commande pas encore envoyée`, 'commandes']);
+
+  zone.innerHTML = '';
+  for (const [niveau, titre, texte, page] of items) {
+    const b = element('button', 'carte-jour ' + niveau);
+    const t = element('span', 'txt');
+    t.append(element('b', '', titre), element('span', '', texte));
+    b.append(t, element('span', 'fleche', '›'));
+    b.onclick = () => changerSection(page);
+    zone.appendChild(b);
+  }
+  if (!items.length) zone.appendChild(element('p', 'tout-bon', "Rien d'urgent : tout est à jour."));
+
+  const urgents = items.filter((i) => i[0] === 'rouge' || i[0] === 'orange').length;
+  $('#n-aujourdhui').textContent = urgents || '';
+  $('#n-froid').textContent = relevesManquants + refroidsEnRetard || '';
+}

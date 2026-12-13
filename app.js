@@ -27,10 +27,10 @@ function dateLisible(iso) {
 
 /* ---------- Base locale ---------- */
 let db;
-const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles'];
+const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas'];
 function ouvrirBase() {
   return new Promise((ok, ko) => {
-    const r = indexedDB.open('registre-huitres', 3);
+    const r = indexedDB.open('registre-huitres', 4);
     r.onupgradeneeded = () => {
       const base = r.result;
       for (const nom of STORES) if (!base.objectStoreNames.contains(nom)) base.createObjectStore(nom, { keyPath: 'id' });
@@ -97,6 +97,7 @@ async function rafraichir() {
   bandeau.textContent = aJeter === 1 ? "1 étiquette a passé ses 90 jours : tu peux la jeter. Voir" : `${aJeter} étiquettes ont passé leurs 90 jours : tu peux les jeter. Voir`;
   remplirSuggestions();
   afficherListe();
+  if (typeof majAujourdhui === 'function') majAujourdhui();
 }
 
 let urls = [];
@@ -453,7 +454,7 @@ function echap(s) {
 
 /* ---------- Sauvegarde / récupération ---------- */
 const enTexte = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-const REGLAGES = ['appareils', 'contacts'];
+const REGLAGES = ['appareils', 'contacts', 'dureesPrepas'];
 
 $('#sauver').addEventListener('click', async () => {
   const contenu = { app: 'registre-huitres', version: 2, date: aujourdhui(), stores: {}, reglages: {} };
@@ -511,7 +512,7 @@ $('#btn-menu').addEventListener('click', () => {
   const ex = EXPORTS[sectionActive];
   $('#export-section').hidden = !ex;
   $('#note-huitres').hidden = sectionActive !== 'huitres';
-  if (ex) $('#export-titre').textContent = 'Exporter : ' + $(`.sections [data-section="${sectionActive}"]`).dataset.titre;
+  if (ex) $('#export-titre').textContent = 'Exporter : ' + SECTIONS[sectionActive].titre;
   $('#dlg-menu').showModal();
 });
 $('#bandeau-jeter').addEventListener('click', () => document.querySelector('.onglets [data-filtre="garder"]').click());
@@ -524,6 +525,7 @@ async function rafraichirTout() {
   await rafraichir();
   await rafraichirTaches();
   await rafraichirResto();   // resto.js
+  majAujourdhui();           // resto.js
 }
 
 // resto.js est chargé après ce fichier : on démarre quand toute la page est prête.
@@ -531,29 +533,44 @@ window.addEventListener('DOMContentLoaded', async () => {
   await ouvrirBase();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   await rafraichirTout();
-  const derniere = localStorage.getItem('section');
-  changerSection(document.querySelector(`.sections [data-section="${derniere}"]`) ? derniere : 'huitres');
+  changerSection('aujourdhui');   // on ouvre toujours sur ce qui reste à faire aujourd'hui
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 });
 
-/* ---------- Sections ---------- */
-let sectionActive = 'huitres';
+/* ---------- Sections ----------
+   La barre du bas a 6 onglets ; « Froid » et « Plus » contiennent chacun 2 pages. */
+const SECTIONS = {
+  aujourdhui: { vue: '#vue-aujourdhui', onglet: 'aujourdhui', titre: "Aujourd'hui" },
+  huitres: { vue: '#vue-liste', onglet: 'huitres', titre: 'Huîtres' },
+  temps: { vue: '#vue-temps', onglet: 'froid', titre: 'Températures' },
+  refroid: { vue: '#vue-refroid', onglet: 'froid', titre: 'Refroidissement' },
+  prepas: { vue: '#vue-prepas', onglet: 'prepas', titre: 'Préparations' },
+  commandes: { vue: '#vue-commandes', onglet: 'commandes', titre: 'Commandes' },
+  receptions: { vue: '#vue-receptions', onglet: 'plus', titre: 'Livraisons' },
+  pertes: { vue: '#vue-pertes', onglet: 'plus', titre: 'Pertes' },
+};
+let sectionActive = 'aujourdhui';
 function changerSection(nom) {
+  if (!SECTIONS[nom]) nom = 'aujourdhui';
   sectionActive = nom;
-  localStorage.setItem('section', nom);
-  document.querySelectorAll('.sections button').forEach((b) => {
-    b.classList.toggle('actif', b.dataset.section === nom);
-  });
-  for (const b of document.querySelectorAll('.sections button')) {
-    const vue = b.dataset.section === 'huitres' ? '#vue-liste' : '#vue-' + b.dataset.section;
-    $(vue).hidden = b.dataset.section !== nom;
-  }
-  const bouton = $(`.sections [data-section="${nom}"]`);
-  $('#titre-section').textContent = bouton.dataset.titre;
+  const { onglet, titre } = SECTIONS[nom];
+  localStorage.setItem('page-' + onglet, nom);
+  for (const [cle, sec] of Object.entries(SECTIONS)) $(sec.vue).hidden = cle !== nom;
+  document.querySelectorAll('.sections button').forEach((b) => b.classList.toggle('actif', b.dataset.onglet === onglet));
+  document.querySelectorAll('[data-aller]').forEach((b) => b.classList.toggle('actif', b.dataset.aller === nom));
+  $('#titre-section').textContent = titre;
   $('#btn-menu').textContent = EXPORTS[nom] ? 'Exporter' : 'Sauvegarde';
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('.sections button').forEach((b) => b.addEventListener('click', () => changerSection(b.dataset.section)));
+document.querySelectorAll('.sections button').forEach((b) => b.addEventListener('click', () => {
+  const o = b.dataset.onglet;
+  const premiere = Object.keys(SECTIONS).find((k) => SECTIONS[k].onglet === o);
+  const memoire = localStorage.getItem('page-' + o);
+  changerSection(SECTIONS[memoire]?.onglet === o ? memoire : premiere);
+}));
+document.querySelectorAll('[data-aller]').forEach((b) => b.addEventListener('click', () => changerSection(b.dataset.aller)));
+// Petit compteur affiché à plusieurs endroits (ex. Frigos dans les deux pages de « Froid »)
+function compte(nom, n) { document.querySelectorAll(`[data-compte="${nom}"]`).forEach((e) => { e.textContent = n || ''; }); }
 
 /* ---------- Tâches ----------
    « Chaque jour » : se décoche toute seule le lendemain (ouverture, fermeture…).
@@ -575,6 +592,7 @@ async function rafraichirTaches() {
   $('#titre-autres').hidden = !taches.some((t) => !t.quotidienne);
   $('#taches-vide').hidden = taches.length > 0;
   $('#effacer-faites').hidden = !taches.some((t) => !t.quotidienne && estFaite(t));
+  if (typeof majAujourdhui === 'function') majAujourdhui();
 }
 
 function afficherGroupe(sel, liste) {

@@ -14,6 +14,9 @@ Petite app web pour remplacer les registres papier d'un restaurant (huîtres, te
 - Réception de marchandise : fournisseur, produits, température à l'arrivée, problème
 - Pertes : produit, raison, valeur, total de la semaine et du mois
 - Commandes : produits par fournisseur, cocher ce qui manque, envoyer le message par texto ou courriel
+- Écran « Aujourd'hui » au démarrage : relevés manquants, refroidissements en cours, préparations à jeter, étiquettes, commandes, tâches
+- Refroidissement des aliments cuits : de 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus, avec alerte si le délai est dépassé
+- Préparations : date limite calculée à partir du nombre de jours choisi, liste de ce qui expire aujourd'hui ou demain
 
 Les données restent dans le téléphone (aucun compte, aucun serveur).
 Pas d'outil de construction : ce sont de simples fichiers HTML, CSS et JavaScript.
@@ -27,3 +30,5 @@ Pas d'outil de construction : ce sont de simples fichiers HTML, CSS et JavaScrip
 - Aucun texte du Québec trouvé qui fixe ce délai : à confirmer auprès du MAPAQ.
 - Températures maximales (4 °C au frigo, -18 °C au congélateur) : guide d'inspection du MAPAQ pour la restauration.
   https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/agriculture-pecheries-alimentation/alimentation/salubrite/MR_Exploitants_Restauration_MAPAQ.pdf
+- Refroidissement (60 → 21 °C en 2 h, puis 21 → 4 °C en 4 h) : méthode 5M du gouvernement du Québec.
+  https://www.quebec.ca/sante/alimentation/salubrite-aliments-prevention-risques/etablissements-alimentaires/approche-5m/methode

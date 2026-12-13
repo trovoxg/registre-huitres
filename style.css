@@ -230,6 +230,38 @@ dialog .danger { width: 100%; margin-top: 8px; }
 .tache .suppr { color: var(--doux); margin-right: 6px; }
 #effacer-faites { display: block; margin: 16px auto 0; color: var(--rouge); }
 
+/* Aujourd'hui */
+.date-jour { font-size: 1.05rem; font-weight: 700; margin: 4px 2px 12px; }
+.cartes-jour { display: grid; gap: 8px; }
+.carte-jour {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  background: var(--carte); border: 1px solid var(--ligne); border-left: 5px solid var(--mer); padding: 12px 12px 12px 14px;
+}
+.carte-jour .txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.carte-jour .txt span { font-weight: 500; color: var(--doux); }
+.carte-jour .fleche { font-size: 1.6rem; color: var(--doux); line-height: 1; }
+.carte-jour.orange { border-left-color: #d98a1c; }
+.carte-jour.rouge { border-left-color: var(--rouge); background: #fdf1f1; }
+.tout-bon { margin: 0; padding: 14px; border-radius: var(--rayon); background: var(--ok-fond); color: var(--ok); font-weight: 600; }
+.compte { color: var(--doux); font-weight: 600; }
+.compte:not(:empty)::before { content: '· '; }
+
+/* Sous-onglets (Froid, Plus) */
+.onglets.sous { margin: 0 0 12px; }
+.onglets.sous button { font-size: .92rem; }
+
+/* Refroidissement et préparations */
+.carte.alerte { border-color: #e6c2c2; background: #fdf1f1; }
+.carte .sous { margin: 2px 0; }
+.petit-lien { display: block; margin: 8px 0 0 auto; color: var(--rouge); min-height: 0; }
+.titre-groupe.rouge { color: var(--rouge); }
+.titre-groupe.orange { color: #a8620a; }
+.ligne.rouge { border-color: #e6c2c2; background: #fdf1f1; }
+.ligne.orange { border-color: #f0d3a8; background: #fdf5e8; }
+.puces { display: flex; gap: 6px; flex-wrap: wrap; margin: -6px 0 8px; }
+.puces button { min-height: 38px; padding: 6px 12px; border-radius: 999px; font-weight: 600; }
+.puces button.actif { background: var(--mer); color: #fff; border-color: var(--mer); }
+
 #impression { display: none; }
 @media print {
   body { background: #fff; padding: 0; }
