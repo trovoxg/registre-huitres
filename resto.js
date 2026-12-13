@@ -599,7 +599,7 @@ setInterval(() => { if (db && !document.hidden) { rafraichirRefroid(); } }, 6000
 EXPORTS.refroid = () => ({
   titre: 'Refroidissement des aliments cuits', fichier: 'refroidissement',
   note: 'De 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus (MAPAQ).',
-  lignes: dansPeriode(refroids.map((r) => { const e = evalRefroid(r); return { ...r, e, date: dateDe(e.debut), horsNorme: e.fini && !e.conforme }; }), 'date'),
+  lignes: dansPeriode(refroids.map((r) => { const e = evalRefroid(r); return { ...r, e, date: dateDe(e.debut), horsNorme: (e.fini && !e.conforme) || e.rate }; }), 'date'),
   colonnes: [
     ['Date', (r) => r.date, true],
     ['Aliment', (r) => r.aliment],
@@ -607,7 +607,7 @@ EXPORTS.refroid = () => ({
     ['Température de départ (°C)', (r) => nombre(r.e.m[0].temp)],
     ['21 °C atteint à', (r) => (r.e.t21 !== undefined ? heureDe(r.e.t21) : '')],
     ['4 °C atteint à', (r) => (r.e.t4 !== undefined ? heureDe(r.e.t4) : '')],
-    ['Résultat', (r) => (r.jete ? 'Jeté' : !r.e.fini ? 'En cours' : r.e.conforme ? 'Conforme' : 'Hors délai')],
+    ['Résultat', (r) => (r.jete ? 'Jeté' : !r.e.fini ? (r.e.rate ? 'En cours, délai dépassé' : 'En cours') : r.e.conforme ? 'Conforme' : 'Hors délai')],
     ['Mesures', (r) => r.e.m.map((x) => `${heureDe(x.t)} : ${nombre(x.temp)} °C`).join(' ; ')],
     ['Mesure prise', (r) => r.mesure],
   ],

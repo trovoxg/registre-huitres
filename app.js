@@ -221,6 +221,9 @@ function ouvrirFormulaire(lot) {
   enEdition = lot || null;
   const f = (id) => $('#f-' + id);
   $('#form').reset();
+  $('#f-lecture').hidden = true;
+  document.querySelectorAll('#form .rempli-auto').forEach((e) => e.classList.remove('rempli-auto'));
+  window.jetonLecture = (window.jetonLecture || 0) + 1;   // annule une lecture d'étiquette encore en cours
   $('#form-titre').textContent = lot ? 'Modifier le lot' : 'Nouveau lot';
   f('lot').value = lot?.lot || '';
   f('recu').value = lot?.recu || aujourdhui();
@@ -248,6 +251,7 @@ $('#f-photo').addEventListener('change', async (e) => {
   $('#f-photo-texte').textContent = "+ Photo de l'étiquette";
   majApercuPhoto();
   e.target.value = '';
+  if (typeof lireEtiquette === 'function') lireEtiquette(photoForm);   // extras.js : remplit les champs vides à partir de la photo
 });
 $('#f-photo-retirer').addEventListener('click', () => { photoForm = null; majApercuPhoto(); });
 
@@ -454,7 +458,7 @@ function echap(s) {
 
 /* ---------- Sauvegarde / récupération ---------- */
 const enTexte = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-const REGLAGES = ['appareils', 'contacts', 'dureesPrepas'];
+const REGLAGES = ['appareils', 'contacts', 'dureesPrepas', 'nomResto'];
 
 $('#sauver').addEventListener('click', async () => {
   const contenu = { app: 'registre-huitres', version: 2, date: aujourdhui(), stores: {}, reglages: {} };
@@ -513,7 +517,8 @@ $('#btn-menu').addEventListener('click', () => {
   const ex = EXPORTS[sectionActive];
   $('#export-section').hidden = !ex;
   $('#note-huitres').hidden = sectionActive !== 'huitres';
-  if (ex) $('#export-titre').textContent = 'Exporter : ' + SECTIONS[sectionActive].titre;
+  if (ex) $('#export-titre').textContent = 'Seulement cette page : ' + SECTIONS[sectionActive].titre;
+  $('#nom-resto').value = localStorage.getItem('nomResto') || '';
   $('#dlg-menu').showModal();
 });
 $('#bandeau-jeter').addEventListener('click', () => document.querySelector('.onglets [data-filtre="garder"]').click());
@@ -562,7 +567,7 @@ function changerSection(nom) {
   $('#titre-section').textContent = titre;
   $('#date-du-jour').hidden = nom !== 'aujourdhui';
   if (typeof majAujourdhui === 'function') majAujourdhui();   // l'anneau n'apparaît que sur Aujourd'hui
-  $('#btn-menu').textContent = EXPORTS[nom] ? 'Exporter' : 'Sauvegarde';
+
   // la pastille glisse sous l'onglet actif
   const onglets = [...document.querySelectorAll('.sections button')];
   $('.sections').style.setProperty('--i', onglets.findIndex((b) => b.dataset.onglet === onglet));
