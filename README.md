@@ -8,6 +8,7 @@ Petite app web pour remplacer le registre papier des huîtres dans un restaurant
 - Chercher par numéro de lot
 - Exporter le registre en PDF (impression) ou en CSV pour une inspection
 - Faire une copie de sauvegarde et la récupérer
+- Liste de tâches à cocher (tâches « chaque jour » qui se décochent le lendemain, et tâches ponctuelles)
 
 Les données restent dans le téléphone (aucun compte, aucun serveur).
 Pas d'outil de construction : ce sont de simples fichiers HTML, CSS et JavaScript.

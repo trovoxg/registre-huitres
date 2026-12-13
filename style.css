@@ -148,6 +148,26 @@ dialog.plein > form { display: flex; flex-direction: column; height: 100%; }
   background: var(--encre); color: #fff; padding: 12px 18px; border-radius: 999px; z-index: 50; font-weight: 600;
 }
 
+/* Sections Huîtres / Tâches */
+.sections { display: flex; background: var(--mer); padding: 0 10px 10px; gap: 8px; position: sticky; top: calc(54px + env(safe-area-inset-top)); z-index: 5; }
+.sections button { flex: 1; background: transparent; color: #cfe0e3; border: 1px solid rgba(255,255,255,.25); min-height: 44px; }
+.sections button.actif { background: #fff; color: var(--mer); border-color: #fff; }
+.sections span:empty { display: none; }
+
+/* Tâches */
+.ajout-tache { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.ajout-tache > input { flex: 1; min-width: 0; padding: 14px 16px; font-size: 1.05rem; border: 1px solid var(--ligne); border-radius: var(--rayon); background: var(--carte); }
+.ajout-tache .case { width: 100%; display: flex; align-items: center; gap: 10px; color: var(--doux); font-size: .95rem; padding: 4px 2px; }
+.ajout-tache .case input { width: 22px; height: 22px; accent-color: var(--mer); }
+.titre-groupe { font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--doux); margin: 18px 4px 8px; }
+.taches { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tache { display: flex; align-items: center; background: var(--carte); border: 1px solid var(--ligne); border-radius: var(--rayon); }
+.tache label { flex: 1; display: flex; align-items: center; gap: 14px; padding: 14px; cursor: pointer; font-size: 1.05rem; min-height: 56px; }
+.tache input { width: 26px; height: 26px; flex: none; accent-color: var(--ok); }
+.tache.faite span { text-decoration: line-through; color: var(--doux); }
+.tache .suppr { color: var(--doux); margin-right: 6px; }
+#effacer-faites { display: block; margin: 16px auto 0; color: var(--rouge); }
+
 #impression { display: none; }
 @media print {
   body { background: #fff; padding: 0; }

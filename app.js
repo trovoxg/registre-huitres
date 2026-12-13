@@ -29,16 +29,20 @@ function dateLisible(iso) {
 let db;
 function ouvrirBase() {
   return new Promise((ok, ko) => {
-    const r = indexedDB.open('registre-huitres', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('lots', { keyPath: 'id' });
+    const r = indexedDB.open('registre-huitres', 2);
+    r.onupgradeneeded = () => {
+      const base = r.result;
+      if (!base.objectStoreNames.contains('lots')) base.createObjectStore('lots', { keyPath: 'id' });
+      if (!base.objectStoreNames.contains('taches')) base.createObjectStore('taches', { keyPath: 'id' });
+    };
     r.onsuccess = () => { db = r.result; ok(); };
     r.onerror = () => ko(r.error);
   });
 }
-function tx(mode, fn) {
+function tx(mode, fn, nomStore = 'lots') {
   return new Promise((ok, ko) => {
-    const t = db.transaction('lots', mode);
-    const store = t.objectStore('lots');
+    const t = db.transaction(nomStore, mode);
+    const store = t.objectStore(nomStore);
     let res;
     const req = fn(store);
     if (req) req.onsuccess = () => { res = req.result; };
@@ -49,6 +53,7 @@ function tx(mode, fn) {
 const tousLesLots = () => tx('readonly', (s) => s.getAll());
 const enregistrer = (lot) => tx('readwrite', (s) => s.put(lot));
 const supprimer = (id) => tx('readwrite', (s) => s.delete(id));
+const nouvelId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
 
 /* ---------- État d'un lot ---------- */
 function garderJusquau(lot) { return lot.vide ? ajouterJours(lot.vide, GARDER_JOURS) : null; }
@@ -229,7 +234,7 @@ $('#form').addEventListener('submit', async (e) => {
   const doublon = lots.find((l) => l.lot.toLowerCase() === numero.toLowerCase() && l.id !== enEdition?.id);
   if (doublon && !confirm(`Le numéro ${numero} existe déjà (reçu le ${dateLisible(doublon.recu)}). Enregistrer quand même ?`)) return;
   const lot = {
-    ...(enEdition || { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(), cree: Date.now(), vide: null }),
+    ...(enEdition || { id: nouvelId(), cree: Date.now(), vide: null }),
     lot: numero,
     recu: v('recu'),
     fournisseur: v('fournisseur'),
@@ -458,5 +463,86 @@ document.querySelectorAll('dialog.petit-dlg').forEach((d) => d.addEventListener(
   await ouvrirBase();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   await rafraichir();
+  await rafraichirTaches();
+  changerSection(localStorage.getItem('section') === 'taches' ? 'taches' : 'huitres');
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
+
+/* ---------- Sections : Huîtres / Tâches ---------- */
+function changerSection(nom) {
+  localStorage.setItem('section', nom);
+  document.querySelectorAll('.sections button').forEach((b) => b.classList.toggle('actif', b.dataset.section === nom));
+  $('#vue-liste').hidden = nom !== 'huitres';
+  $('#btn-ajouter').hidden = nom !== 'huitres';
+  $('#btn-menu').hidden = nom !== 'huitres';
+  $('#vue-taches').hidden = nom !== 'taches';
+}
+document.querySelectorAll('.sections button').forEach((b) => b.addEventListener('click', () => changerSection(b.dataset.section)));
+
+/* ---------- Tâches ----------
+   « Chaque jour » : se décoche toute seule le lendemain (ouverture, fermeture…).
+   Les autres restent cochées jusqu'à « Effacer les tâches faites ». */
+let taches = [];
+const tousLesTaches = () => tx('readonly', (s) => s.getAll(), 'taches');
+const enregistrerTache = (t) => tx('readwrite', (s) => s.put(t), 'taches');
+const supprimerTache = (id) => tx('readwrite', (s) => s.delete(id), 'taches');
+const estFaite = (t) => (t.quotidienne ? t.faiteLe === aujourdhui() : !!t.faiteLe);
+
+async function rafraichirTaches() {
+  taches = await tousLesTaches();
+  taches.sort((a, b) => a.cree - b.cree);
+  const reste = taches.filter((t) => !estFaite(t)).length;
+  $('#n-taches').textContent = reste || '';
+  afficherGroupe('#taches-jour', taches.filter((t) => t.quotidienne));
+  afficherGroupe('#taches-autres', taches.filter((t) => !t.quotidienne));
+  $('#titre-jour').hidden = !taches.some((t) => t.quotidienne);
+  $('#titre-autres').hidden = !taches.some((t) => !t.quotidienne);
+  $('#taches-vide').hidden = taches.length > 0;
+  $('#effacer-faites').hidden = !taches.some((t) => !t.quotidienne && estFaite(t));
+}
+
+function afficherGroupe(sel, liste) {
+  const ul = $(sel);
+  ul.innerHTML = '';
+  const tri = [...liste].sort((a, b) => estFaite(a) - estFaite(b));
+  for (const t of tri) {
+    const li = document.createElement('li');
+    li.className = 'tache' + (estFaite(t) ? ' faite' : '');
+    li.innerHTML = '<label><input type="checkbox"><span></span></label><button class="ghost suppr" aria-label="Supprimer">✕</button>';
+    const cb = li.querySelector('input');
+    cb.checked = estFaite(t);
+    li.querySelector('span').textContent = t.texte;
+    cb.addEventListener('change', async () => {
+      t.faiteLe = cb.checked ? aujourdhui() : null;
+      await enregistrerTache(t);
+      rafraichirTaches();
+    });
+    li.querySelector('.suppr').addEventListener('click', async () => {
+      if (!confirm(`Supprimer « ${t.texte} » ?`)) return;
+      await supprimerTache(t.id);
+      rafraichirTaches();
+    });
+    ul.appendChild(li);
+  }
+}
+
+$('#form-tache').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const texte = $('#t-texte').value.trim();
+  if (!texte) return;
+  await enregistrerTache({ id: nouvelId(), texte, quotidienne: $('#t-jour').checked, faiteLe: null, cree: Date.now() });
+  $('#t-texte').value = '';
+  $('#t-texte').focus();
+  rafraichirTaches();
+});
+
+$('#effacer-faites').addEventListener('click', async () => {
+  const faites = taches.filter((t) => !t.quotidienne && estFaite(t));
+  if (!confirm(`Effacer ${faites.length} tâche(s) faite(s) ?`)) return;
+  for (const t of faites) await supprimerTache(t.id);
+  toast('Tâches effacées');
+  rafraichirTaches();
+});
+
+// Les tâches « chaque jour » se décochent au changement de jour, même si l'app reste ouverte.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && db) { rafraichirTaches(); rafraichir(); } });

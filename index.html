@@ -18,6 +18,11 @@
   <button id="btn-menu" class="ghost" aria-label="Exporter et options">Exporter</button>
 </header>
 
+<nav class="sections">
+  <button data-section="huitres" class="actif">🦪 Huîtres</button>
+  <button data-section="taches">✅ Tâches <span id="n-taches"></span></button>
+</nav>
+
 <main id="vue-liste">
   <div class="recherche">
     <input id="q" type="search" placeholder="Chercher un numéro de lot, un fournisseur…" autocomplete="off" inputmode="search">
@@ -30,6 +35,20 @@
   <p id="aide-filtre" class="aide"></p>
   <ul id="liste" class="liste"></ul>
   <p id="vide" class="vide" hidden></p>
+</main>
+
+<main id="vue-taches" hidden>
+  <form id="form-tache" class="ajout-tache">
+    <input id="t-texte" placeholder="Nouvelle tâche (ex. commander les citrons)" autocomplete="off" enterkeyhint="done">
+    <button type="submit" class="primaire">Ajouter</button>
+    <label class="case"><input id="t-jour" type="checkbox"> À refaire chaque jour (se décoche le lendemain)</label>
+  </form>
+  <h2 id="titre-jour" class="titre-groupe">Chaque jour</h2>
+  <ul id="taches-jour" class="taches"></ul>
+  <h2 id="titre-autres" class="titre-groupe">À faire</h2>
+  <ul id="taches-autres" class="taches"></ul>
+  <p id="taches-vide" class="vide">Aucune tâche. Écris-en une en haut, puis coche-la quand c'est fait.</p>
+  <button id="effacer-faites" class="ghost" hidden>Effacer les tâches faites</button>
 </main>
 
 <button id="btn-ajouter" class="fab">+ Nouveau lot</button>
