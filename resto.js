@@ -782,17 +782,21 @@ function majAujourdhui() {
   const aCommander = articles.filter((a) => a.manque).length;
   if (aCommander) items.push(['', 'Commandes', `${aCommander} produit(s) coché(s), commande pas encore envoyée`, 'commandes']);
 
+  const rappel = typeof rappelCopie === 'function' ? rappelCopie() : '';
+  if (rappel) items.push(['orange', 'Sauvegarde', rappel, 'copie']);
+
   zone.innerHTML = '';
   for (const [niveau, titre, texte, page] of items) {
     const b = element('button', 'carte-jour ' + niveau);
     b.style.setProperty('--n', zone.children.length);
     const icone = element('span', 'icone');
-    const svg = document.querySelector(`.sections [data-onglet="${SECTIONS[page].onglet}"] svg`);
+    if (page === 'copie') icone.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
+    const svg = page !== 'copie' && document.querySelector(`.sections [data-onglet="${SECTIONS[page].onglet}"] svg`);
     if (svg) icone.appendChild(svg.cloneNode(true));
     const t = element('span', 'txt');
     t.append(element('b', '', titre), element('span', '', texte));
     b.append(icone, t, element('span', 'fleche', '›'));
-    b.onclick = () => changerSection(page);
+    b.onclick = () => (page === 'copie' ? faireCopie() : changerSection(page));
     zone.appendChild(b);
   }
   if (!items.length) zone.appendChild(element('p', 'tout-bon', "Rien d'urgent : tout est à jour."));

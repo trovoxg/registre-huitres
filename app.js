@@ -460,7 +460,37 @@ function echap(s) {
 const enTexte = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
 const REGLAGES = ['appareils', 'contacts', 'dureesPrepas', 'nomResto'];
 
-$('#sauver').addEventListener('click', async () => {
+// Suivi des copies : date de la dernière copie et nombre d'éléments à ce moment-là
+const etatCopie = { total: 0 };
+async function compterTout() {
+  let n = 0;
+  for (const nom of STORES) n += await tx('readonly', (s) => s.count(), nom);
+  etatCopie.total = n;
+}
+function rappelCopie() {
+  // Renvoie un texte si une copie est conseillée, sinon ''
+  if (!etatCopie.total) return '';
+  const derniere = localStorage.getItem('derniereCopie');
+  if (!derniere) return 'Aucune copie encore. Toucher pour en faire une.';
+  const jours = Math.round((new Date(aujourdhui()) - new Date(derniere)) / 86400000);
+  const nouveaux = etatCopie.total - Number(localStorage.getItem('totalCopie') || 0);
+  if (nouveaux >= 10) return `${nouveaux} ajouts depuis la dernière copie. Toucher pour en faire une.`;
+  if (jours >= 7) return `Dernière copie il y a ${jours} jours. Toucher pour en faire une.`;
+  return '';
+}
+function copieFaite() {
+  localStorage.setItem('derniereCopie', aujourdhui());
+  localStorage.setItem('totalCopie', String(etatCopie.total));
+  majEtatCopie();
+  majAujourdhui();
+}
+function majEtatCopie() {
+  const d = localStorage.getItem('derniereCopie');
+  $('#etat-copie').textContent = d ? `Dernière copie : ${dateLisible(d)}` : 'Aucune copie faite pour le moment.';
+}
+
+async function faireCopie() {
+  await compterTout();
   const contenu = { app: 'registre-huitres', version: 2, date: aujourdhui(), stores: {}, reglages: {} };
   for (const nom of STORES) {
     const tout = await tx('readonly', (s) => s.getAll(), nom);
@@ -470,10 +500,13 @@ $('#sauver').addEventListener('click', async () => {
   for (const cle of REGLAGES) contenu.reglages[cle] = localStorage.getItem(cle);
   const fichier = new File([JSON.stringify(contenu)], `sauvegarde-registre-${aujourdhui()}.json`, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-    try { await navigator.share({ files: [fichier], title: 'Sauvegarde du registre' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [fichier], title: 'Sauvegarde du registre' }); copieFaite(); toast('Copie faite'); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   telecharger(fichier.name, fichier);
-});
+  copieFaite();
+  toast('Copie enregistrée');
+}
+$('#sauver').addEventListener('click', faireCopie);
 
 $('#restaurer').addEventListener('change', async (e) => {
   const fichier = e.target.files[0];
@@ -496,7 +529,8 @@ $('#restaurer').addEventListener('change', async (e) => {
     for (const cle of REGLAGES) if (data.reglages?.[cle]) localStorage.setItem(cle, data.reglages[cle]);
     $('#dlg-menu').close();
     toast('Copie récupérée');
-    rafraichirTout();
+    await rafraichirTout();
+    copieFaite();   // ce qui vient d'être récupéré est déjà dans une copie
   } catch {
     alert("Ce fichier n'est pas une copie du registre.");
   }
@@ -519,6 +553,7 @@ $('#btn-menu').addEventListener('click', () => {
   $('#note-huitres').hidden = sectionActive !== 'huitres';
   if (ex) $('#export-titre').textContent = 'Seulement cette page : ' + SECTIONS[sectionActive].titre;
   $('#nom-resto').value = localStorage.getItem('nomResto') || '';
+  majEtatCopie();
   $('#dlg-menu').showModal();
 });
 $('#bandeau-jeter').addEventListener('click', () => document.querySelector('.onglets [data-filtre="garder"]').click());
@@ -530,6 +565,7 @@ document.querySelectorAll('dialog.petit-dlg').forEach((d) => d.addEventListener(
 async function rafraichirTout() {
   await rafraichir();
   await rafraichirTaches();
+  await compterTout();
   await rafraichirResto();   // resto.js
   majAujourdhui();           // resto.js
 }
