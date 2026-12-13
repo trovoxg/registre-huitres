@@ -149,10 +149,68 @@ dialog.plein > form { display: flex; flex-direction: column; height: 100%; }
 }
 
 /* Sections Huîtres / Tâches */
-.sections { display: flex; background: var(--mer); padding: 0 10px 10px; gap: 8px; position: sticky; top: calc(54px + env(safe-area-inset-top)); z-index: 5; }
-.sections button { flex: 1; background: transparent; color: #cfe0e3; border: 1px solid rgba(255,255,255,.25); min-height: 44px; }
+.sections {
+  display: flex; background: var(--mer); padding: 0 10px 10px; gap: 8px; position: sticky; top: calc(54px + env(safe-area-inset-top)); z-index: 5;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.sections::-webkit-scrollbar { display: none; }
+.sections button { flex: none; background: transparent; color: #cfe0e3; border: 1px solid rgba(255,255,255,.25); min-height: 44px; padding: 8px 14px; white-space: nowrap; }
 .sections button.actif { background: #fff; color: var(--mer); border-color: #fff; }
-.sections span:empty { display: none; }
+.badge { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: rgba(255,255,255,.2); font-size: .78rem; }
+.sections button.actif .badge { background: var(--mer-clair); }
+.badge.rouge, .sections button.actif .badge.rouge { background: var(--rouge); color: #fff; }
+.badge:empty { display: none; }
+
+.etat.jeter { background: #f6dcdc; color: var(--rouge); }
+.bandeau-jeter { width: 100%; margin-top: 12px; text-align: left; background: #f6dcdc; color: var(--rouge); border-color: #e6c2c2; }
+button.large { display: block; width: 100%; margin: 4px 0 8px; padding: 14px; font-size: 1.05rem; }
+button.centre { display: block; margin: 10px auto; }
+
+/* Cartes des appareils de froid */
+.cartes { display: grid; gap: 10px; }
+.carte { background: var(--carte); border: 1px solid var(--ligne); border-radius: var(--rayon); padding: 14px; }
+.carte-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.carte-tete b { font-size: 1.05rem; }
+.sous { color: var(--doux); font-size: .85rem; }
+.statut { margin: 6px 0 10px; color: var(--ok); font-weight: 600; font-size: .92rem; }
+.statut.rouge, .rouge-texte { color: var(--rouge); }
+.saisie { display: flex; gap: 8px; }
+.saisie input { flex: 1; min-width: 0; padding: 12px 14px; font-size: 1.15rem; border: 1px solid var(--ligne); border-radius: 12px; }
+.saisie button { min-width: 96px; }
+
+/* Listes simples (relevés, réceptions, pertes) */
+.liste-simple { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ligne { display: flex; align-items: center; gap: 10px; background: var(--carte); border: 1px solid var(--ligne); border-radius: var(--rayon); padding: 12px 12px 12px 14px; }
+.ligne.cliquable { cursor: pointer; }
+.ligne .infos { flex: 1; min-width: 0; }
+.ligne .titre { font-weight: 700; }
+.ligne .meta { color: var(--doux); font-size: .88rem; margin-top: 2px; word-break: break-word; }
+.ligne .montant { font-weight: 700; white-space: nowrap; }
+.tag { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+.tag.rouge { background: #f6dcdc; color: var(--rouge); }
+.tag.vert { background: var(--ok-fond); color: var(--ok); }
+.liste-simple .vide { padding: 16px; }
+
+/* Pertes */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 16px; }
+.stat { background: var(--carte); border: 1px solid var(--ligne); border-radius: var(--rayon); padding: 12px 14px; }
+.stat:nth-child(3) { grid-column: 1 / -1; }
+.stat .valeur { font-size: 1.35rem; font-weight: 700; margin: 2px 0; }
+
+/* Commandes */
+#form-article input { flex: 1 1 40%; }
+.groupe { margin-bottom: 18px; }
+.groupe-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 2px 8px; }
+.groupe-tete h3 { margin: 0; font-size: 1.05rem; }
+.article .qte { width: 100px; flex: none; padding: 10px; font-size: 1rem; border: 1px solid var(--ligne); border-radius: 10px; }
+.article.coche { border-color: var(--mer); background: var(--mer-clair); }
+
+fieldset.choix { border: 1px solid var(--ligne); border-radius: 12px; padding: 8px 14px; margin: 0 0 14px; background: var(--carte); }
+fieldset.choix legend { font-weight: 600; font-size: .92rem; padding: 0 4px; }
+fieldset.choix label { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-weight: 500; }
+fieldset.choix input { width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; display: inline-block; accent-color: var(--mer); }
+dialog .danger { width: 100%; margin-top: 8px; }
+.petit-dlg textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; font-size: 1rem; border: 1px solid var(--ligne); border-radius: 12px; font-weight: 400; }
 
 /* Tâches */
 .ajout-tache { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -180,5 +238,6 @@ dialog.plein > form { display: flex; flex-direction: column; height: 100%; }
   #impression th { background: #eee; }
   #impression img { width: 70px; height: 70px; object-fit: cover; }
   #impression tr { break-inside: avoid; }
+  #impression tr.hors td { background: #fbe3e3; }
   @page { size: landscape; margin: 12mm; }
 }

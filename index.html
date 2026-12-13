@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14323a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Huîtres">
-<title>Registre des huîtres</title>
+<meta name="apple-mobile-web-app-title" content="Registre">
+<title>Registre du restaurant</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -14,13 +14,17 @@
 </head>
 <body>
 <header class="top">
-  <h1>Registre des huîtres</h1>
+  <h1>Registre du restaurant</h1>
   <button id="btn-menu" class="ghost" aria-label="Exporter et options">Exporter</button>
 </header>
 
 <nav class="sections">
-  <button data-section="huitres" class="actif">Huîtres</button>
-  <button data-section="taches">Tâches <span id="n-taches"></span></button>
+  <button data-section="huitres" class="actif">Huîtres <span id="n-huitres" class="badge rouge"></span></button>
+  <button data-section="temps">Températures <span id="n-temps" class="badge rouge"></span></button>
+  <button data-section="taches">Tâches <span id="n-taches" class="badge"></span></button>
+  <button data-section="commandes">Commandes <span id="n-commandes" class="badge"></span></button>
+  <button data-section="receptions">Réceptions</button>
+  <button data-section="pertes">Pertes</button>
 </nav>
 
 <main id="vue-liste">
@@ -32,6 +36,7 @@
     <button role="tab" data-filtre="garder">À garder <span id="n-garder"></span></button>
     <button role="tab" data-filtre="tout">Tout</button>
   </nav>
+  <button id="bandeau-jeter" class="bandeau-jeter" hidden></button>
   <p id="aide-filtre" class="aide"></p>
   <ul id="liste" class="liste"></ul>
   <p id="vide" class="vide" hidden></p>
@@ -51,7 +56,181 @@
   <button id="effacer-faites" class="ghost" hidden>Effacer les tâches faites</button>
 </main>
 
+<main id="vue-temps" hidden>
+  <p class="aide">Note la température 2 fois par jour (ouverture et fermeture). Maximum : 4 °C au réfrigérateur, -18 °C au congélateur (MAPAQ).</p>
+  <div id="appareils" class="cartes"></div>
+  <button id="gerer-appareils" class="ghost centre">Ajouter ou retirer un appareil</button>
+  <h2 class="titre-groupe">Derniers relevés</h2>
+  <ul id="releves" class="liste-simple"></ul>
+</main>
+
+<main id="vue-receptions" hidden>
+  <button id="btn-reception" class="primaire large">+ Nouvelle réception</button>
+  <p class="aide">Une ligne par livraison : fournisseur, produits, température du produit froid à l'arrivée, problème s'il y en a. Pour des huîtres, ajoute aussi le lot dans « Huîtres ».</p>
+  <ul id="liste-receptions" class="liste-simple"></ul>
+  <p id="receptions-vide" class="vide" hidden>Aucune réception notée.</p>
+</main>
+
+<main id="vue-pertes" hidden>
+  <button id="btn-perte" class="primaire large">+ Noter une perte</button>
+  <div id="stats-pertes" class="stats"></div>
+  <ul id="liste-pertes" class="liste-simple"></ul>
+  <p id="pertes-vide" class="vide" hidden>Aucune perte notée. Chaque fois qu'un produit est jeté, note-le ici pour voir où l'argent part.</p>
+</main>
+
+<main id="vue-commandes" hidden>
+  <form id="form-article" class="ajout-tache">
+    <input id="a-nom" placeholder="Produit (ex. citrons)" autocomplete="off" required>
+    <input id="a-fournisseur" placeholder="Fournisseur" list="liste-tous-fournisseurs" autocomplete="off" required>
+    <button type="submit" class="primaire">Ajouter</button>
+  </form>
+  <p class="aide">Coche ce qui manque et écris la quantité. Ensuite, envoie la commande au fournisseur par texto ou par courriel.</p>
+  <div id="groupes-commandes"></div>
+  <p id="commandes-vide" class="vide" hidden>Ajoute les produits que tu commandes souvent, avec leur fournisseur. Ils restent dans la liste pour la prochaine fois.</p>
+</main>
+<datalist id="liste-tous-fournisseurs"></datalist>
+
 <button id="btn-ajouter" class="fab">+ Nouveau lot</button>
+
+<!-- Appareils de froid -->
+<dialog id="dlg-appareils" class="petit-dlg">
+  <h2>Appareils de froid</h2>
+  <ul id="liste-appareils" class="liste-simple"></ul>
+  <form id="form-appareil">
+    <label>Nom
+      <input id="ap-nom" required placeholder="ex. Frigo du bar" autocomplete="off">
+    </label>
+    <label>Type
+      <select id="ap-type">
+        <option value="frigo">Réfrigérateur (max 4 °C)</option>
+        <option value="congel">Congélateur (max -18 °C)</option>
+      </select>
+    </label>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Fermer</button>
+      <button type="submit" class="primaire">Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Réception -->
+<dialog id="dlg-reception" class="plein">
+  <form id="form-reception" method="dialog">
+    <header class="dlg-tete">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <h2 id="rec-titre">Réception</h2>
+      <button type="submit" class="primaire petit">Enregistrer</button>
+    </header>
+    <div class="dlg-corps">
+      <label>Date *
+        <input id="rec-date" type="date" required>
+      </label>
+      <label>Fournisseur *
+        <input id="rec-fournisseur" required list="liste-tous-fournisseurs" autocomplete="off">
+      </label>
+      <label>Produits reçus
+        <textarea id="rec-produits" rows="3" placeholder="ex. saumon 10 kg, crème 35 % x 6"></textarea>
+      </label>
+      <label>Type de produit
+        <select id="rec-type">
+          <option value="frigo">Réfrigéré (max 4 °C)</option>
+          <option value="congel">Congelé (max -18 °C)</option>
+          <option value="sec">Sec (pas de température)</option>
+        </select>
+      </label>
+      <label id="rec-temp-zone">Température du produit à l'arrivée (°C)
+        <input id="rec-temp" type="number" step="0.1">
+      </label>
+      <label>Numéro de facture
+        <input id="rec-facture" autocomplete="off">
+      </label>
+      <fieldset class="choix">
+        <legend>État de la livraison</legend>
+        <label><input type="radio" name="rec-etat" value="ok" checked> Conforme</label>
+        <label><input type="radio" name="rec-etat" value="probleme"> Problème</label>
+      </fieldset>
+      <label>Note (manque, produit refusé, crédit demandé…)
+        <textarea id="rec-note" rows="2"></textarea>
+      </label>
+      <button type="button" id="rec-supprimer" class="danger" hidden>Supprimer cette réception</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Perte -->
+<dialog id="dlg-perte" class="plein">
+  <form id="form-perte" method="dialog">
+    <header class="dlg-tete">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <h2 id="perte-titre">Perte</h2>
+      <button type="submit" class="primaire petit">Enregistrer</button>
+    </header>
+    <div class="dlg-corps">
+      <label>Date *
+        <input id="pe-date" type="date" required>
+      </label>
+      <label>Produit *
+        <input id="pe-produit" required list="liste-produits-pertes" autocomplete="off">
+      </label>
+      <label>Quantité
+        <input id="pe-quantite" placeholder="ex. 2 kg, 1 caisse" autocomplete="off">
+      </label>
+      <label>Raison
+        <select id="pe-raison">
+          <option>Périmé</option>
+          <option>Abîmé ou mal conservé</option>
+          <option>Erreur de préparation</option>
+          <option>Retour de client</option>
+          <option>Surplus de production</option>
+          <option>Autre</option>
+        </select>
+      </label>
+      <label>Valeur approximative ($)
+        <input id="pe-valeur" type="number" inputmode="decimal" min="0" step="0.01">
+      </label>
+      <label>Note
+        <textarea id="pe-note" rows="2"></textarea>
+      </label>
+      <datalist id="liste-produits-pertes"></datalist>
+      <button type="button" id="pe-supprimer" class="danger" hidden>Supprimer cette perte</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Coordonnées d'un fournisseur -->
+<dialog id="dlg-contact" class="petit-dlg">
+  <form id="form-contact" method="dialog">
+    <h2 id="contact-titre">Coordonnées</h2>
+    <label>Cellulaire (pour les textos)
+      <input id="ct-tel" type="tel" autocomplete="off">
+    </label>
+    <label>Courriel
+      <input id="ct-courriel" type="email" autocomplete="off">
+    </label>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <button type="submit" class="primaire">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Envoyer une commande -->
+<dialog id="dlg-envoi" class="petit-dlg">
+  <h2 id="envoi-titre">Commande</h2>
+  <label>Message
+    <textarea id="envoi-message" rows="8"></textarea>
+  </label>
+  <div class="boutons col">
+    <button id="envoi-texto" class="primaire">Envoyer par texto</button>
+    <button id="envoi-courriel">Envoyer par courriel</button>
+    <button id="envoi-copier">Copier le message</button>
+  </div>
+  <hr>
+  <div class="boutons col">
+    <button id="envoi-fait">Commande envoyée : tout décocher</button>
+    <button class="ghost" data-fermer>Fermer</button>
+  </div>
+</dialog>
 
 <!-- Formulaire d'ajout / modification -->
 <dialog id="dlg-form" class="plein">
@@ -143,10 +322,11 @@
 
 <!-- Menu export -->
 <dialog id="dlg-menu" class="petit-dlg">
-  <h2>Exporter le registre</h2>
-  <label>Période (date de réception)
+  <div id="export-section">
+  <h2 id="export-titre">Exporter le registre</h2>
+  <label>Période
     <select id="periode">
-      <option value="90">90 derniers jours et lots en cours</option>
+      <option value="90">90 derniers jours</option>
       <option value="365">12 derniers mois</option>
       <option value="tout">Tout le registre</option>
     </select>
@@ -156,15 +336,16 @@
     <button id="exp-csv">Fichier CSV (Excel)</button>
   </div>
   <hr>
+  </div>
   <h3>Sauvegarde</h3>
-  <p class="aide">Les lots sont gardés seulement dans ce téléphone. Fais une copie de temps en temps (avec les photos), par exemple par courriel.</p>
+  <p class="aide">Tout est gardé seulement dans ce téléphone. Fais une copie de temps en temps (avec les photos), par exemple par courriel.</p>
   <div class="boutons col">
     <button id="sauver">Faire une copie de sauvegarde</button>
     <label class="bouton">Récupérer une copie
       <input id="restaurer" type="file" accept=".json,application/json" hidden>
     </label>
   </div>
-  <p class="aide petit-texte">Règle suivie : garder chaque étiquette 90 jours après le jour où le contenant est vidé. <a href="#" id="lien-regles">D'où vient cette règle ?</a></p>
+  <p class="aide petit-texte" id="note-huitres">Règle suivie : garder chaque étiquette 90 jours après le jour où le contenant est vidé. <a href="#" id="lien-regles">D'où vient cette règle ?</a></p>
   <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
 </dialog>
 
@@ -185,5 +366,6 @@
 <div id="impression"></div>
 
 <script src="app.js"></script>
+<script src="resto.js"></script>
 </body>
 </html>

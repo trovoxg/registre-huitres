@@ -27,13 +27,13 @@ function dateLisible(iso) {
 
 /* ---------- Base locale ---------- */
 let db;
+const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles'];
 function ouvrirBase() {
   return new Promise((ok, ko) => {
-    const r = indexedDB.open('registre-huitres', 2);
+    const r = indexedDB.open('registre-huitres', 3);
     r.onupgradeneeded = () => {
       const base = r.result;
-      if (!base.objectStoreNames.contains('lots')) base.createObjectStore('lots', { keyPath: 'id' });
-      if (!base.objectStoreNames.contains('taches')) base.createObjectStore('taches', { keyPath: 'id' });
+      for (const nom of STORES) if (!base.objectStoreNames.contains(nom)) base.createObjectStore(nom, { keyPath: 'id' });
     };
     r.onsuccess = () => { db = r.result; ok(); };
     r.onerror = () => ko(r.error);
@@ -57,9 +57,11 @@ const nouvelId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.no
 
 /* ---------- État d'un lot ---------- */
 function garderJusquau(lot) { return lot.vide ? ajouterJours(lot.vide, GARDER_JOURS) : null; }
+// cours : il reste des huîtres · garder : étiquette à garder · jeter : délai fini, on peut jeter l'étiquette · fini : étiquette jetée
 function etat(lot) {
   if (!lot.vide) return 'cours';
-  return garderJusquau(lot) >= aujourdhui() ? 'garder' : 'fini';
+  if (garderJusquau(lot) >= aujourdhui()) return 'garder';
+  return lot.etiquetteJetee ? 'fini' : 'jeter';
 }
 function texteEtat(lot) {
   const e = etat(lot);
@@ -69,7 +71,14 @@ function texteEtat(lot) {
     const reste = joursEntre(aujourdhui(), jusqua);
     return `Garder l'étiquette jusqu'au ${dateLisible(jusqua)} (${reste} j)`;
   }
-  return `Délai terminé le ${dateLisible(jusqua)}`;
+  if (e === 'jeter') return `Délai terminé le ${dateLisible(jusqua)} : tu peux jeter l'étiquette`;
+  return `Étiquette jetée (délai terminé le ${dateLisible(jusqua)})`;
+}
+async function marquerJetee(lot) {
+  lot.etiquetteJetee = true;
+  await enregistrer(lot);
+  toast('Étiquette jetée');
+  await rafraichir();
 }
 
 /* ---------- Liste ---------- */
@@ -80,7 +89,12 @@ async function rafraichir() {
   lots = await tousLesLots();
   lots.sort((a, b) => (b.recu || '').localeCompare(a.recu || '') || b.cree - a.cree);
   $('#n-cours').textContent = lots.filter((l) => etat(l) === 'cours').length || '';
-  $('#n-garder').textContent = lots.filter((l) => etat(l) === 'garder').length || '';
+  const aJeter = lots.filter((l) => etat(l) === 'jeter').length;
+  $('#n-garder').textContent = lots.filter((l) => etat(l) === 'garder' || etat(l) === 'jeter').length || '';
+  $('#n-huitres').textContent = aJeter || '';
+  const bandeau = $('#bandeau-jeter');
+  bandeau.hidden = !aJeter;
+  bandeau.textContent = aJeter === 1 ? "1 étiquette a passé ses 90 jours : tu peux la jeter. Voir" : `${aJeter} étiquettes ont passé leurs 90 jours : tu peux les jeter. Voir`;
   remplirSuggestions();
   afficherListe();
 }
@@ -94,10 +108,12 @@ function afficherListe() {
   let vus = lots;
   if (q) {
     vus = lots.filter((l) => [l.lot, l.fournisseur, l.provenance, l.nom].some((v) => (v || '').toLowerCase().includes(q)));
+  } else if (filtre === 'garder') {
+    vus = lots.filter((l) => etat(l) === 'garder' || etat(l) === 'jeter')
+      .sort((a, b) => (etat(b) === 'jeter') - (etat(a) === 'jeter') || garderJusquau(a).localeCompare(garderJusquau(b)));
   } else if (filtre !== 'tout') {
     vus = lots.filter((l) => etat(l) === filtre);
   }
-  if (filtre === 'garder' && !q) vus = [...vus].sort((a, b) => garderJusquau(a).localeCompare(garderJusquau(b)));
 
   const aides = {
     cours: 'Les lots reçus dont il reste des huîtres. Touche « Vidé » quand le dernier contenant est fini.',
@@ -128,6 +144,12 @@ function afficherListe() {
       b.className = 'vider action';
       b.textContent = 'Vidé';
       b.addEventListener('click', (ev) => { ev.stopPropagation(); ouvrirVider(l); });
+      li.appendChild(b);
+    } else if (e === 'jeter') {
+      const b = document.createElement('button');
+      b.className = 'vider action';
+      b.textContent = 'Jetée';
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); marquerJetee(l); });
       li.appendChild(b);
     }
     li.addEventListener('click', () => ouvrirDetail(l.id));
@@ -329,9 +351,15 @@ function ouvrirDetail(id) {
     b.onclick = () => ouvrirVider(l);
     actions.appendChild(b);
   } else {
+    if (e === 'jeter') {
+      const j = document.createElement('button');
+      j.className = 'vider'; j.textContent = "J'ai jeté l'étiquette";
+      j.onclick = async () => { $('#dlg-detail').close(); marquerJetee(l); };
+      actions.appendChild(j);
+    }
     const b = document.createElement('button');
     b.textContent = 'Remettre en cours (pas encore vidé)';
-    b.onclick = async () => { l.vide = null; await enregistrer(l); $('#dlg-detail').close(); toast('Remis en cours'); rafraichir(); };
+    b.onclick = async () => { l.vide = null; l.etiquetteJetee = false; await enregistrer(l); $('#dlg-detail').close(); toast('Remis en cours'); rafraichir(); };
     actions.appendChild(b);
   }
   const sup = document.createElement('button');
@@ -380,24 +408,36 @@ function telecharger(nom, blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+// Chaque section qu'on peut exporter : titre, colonnes [titre, valeur, estDate], lignes de la période choisie.
+const EXPORTS = {
+  huitres: () => ({
+    titre: 'Registre des mollusques (huîtres)', fichier: 'registre-huitres', colonnes: COLONNES, lignes: lotsPeriode(), photo: true,
+    note: `Étiquettes gardées ${GARDER_JOURS} jours après le dernier contenant vidé.`,
+  }),
+};
+function dansPeriode(liste, cle) {
+  const p = $('#periode').value;
+  const depuis = p === 'tout' ? '' : ajouterJours(aujourdhui(), -Number(p));
+  return liste.filter((x) => (x[cle] || '') >= depuis).sort((a, b) => (a[cle] || '').localeCompare(b[cle] || '') || (a.cree || 0) - (b.cree || 0));
+}
+
 $('#exp-csv').addEventListener('click', () => {
-  const liste = lotsPeriode();
+  const ex = EXPORTS[sectionActive]();
   const esc = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  const lignes = [COLONNES.map(([t]) => esc(t)).join(';')]
-    .concat(liste.map((l) => COLONNES.map(([, f]) => esc(f(l))).join(';')));
-  telecharger(`registre-huitres-${aujourdhui()}.csv`, new Blob(['﻿' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const lignes = [ex.colonnes.map(([t]) => esc(t)).join(';')]
+    .concat(ex.lignes.map((l) => ex.colonnes.map(([, f]) => esc(f(l))).join(';')));
+  telecharger(`${ex.fichier}-${aujourdhui()}.csv`, new Blob(['﻿' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
 });
 
 $('#exp-pdf').addEventListener('click', async () => {
-  const liste = lotsPeriode();
+  const ex = EXPORTS[sectionActive]();
   const zone = $('#impression');
-  const lecteur = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-  let html = `<h1>Registre des mollusques (huîtres)</h1>
-    <p>Imprimé le ${dateLisible(aujourdhui())} · ${liste.length} lot(s) · Étiquettes gardées ${GARDER_JOURS} jours après le dernier contenant vidé.</p>
-    <table><thead><tr><th>Étiquette</th>${COLONNES.map(([t]) => `<th>${t}</th>`).join('')}</tr></thead><tbody>`;
-  for (const l of liste) {
-    const img = l.photo ? `<img src="${await lecteur(l.photo)}" alt="">` : '';
-    html += `<tr><td>${img}</td>${COLONNES.map(([, f, estDate]) => `<td>${echap(estDate ? (f(l) ? dateLisible(f(l)) : '') : f(l))}</td>`).join('')}</tr>`;
+  let html = `<h1>${echap(ex.titre)}</h1>
+    <p>Imprimé le ${dateLisible(aujourdhui())} · ${ex.lignes.length} ligne(s) · ${echap(ex.note || '')}</p>
+    <table><thead><tr>${ex.photo ? '<th>Étiquette</th>' : ''}${ex.colonnes.map(([t]) => `<th>${echap(t)}</th>`).join('')}</tr></thead><tbody>`;
+  for (const l of ex.lignes) {
+    const img = ex.photo ? `<td>${l.photo ? `<img src="${await enTexte(l.photo)}" alt="">` : ''}</td>` : '';
+    html += `<tr${l.horsNorme ? ' class="hors"' : ''}>${img}${ex.colonnes.map(([, f, estDate]) => `<td>${echap(estDate ? (f(l) ? dateLisible(f(l)) : '') : f(l))}</td>`).join('')}</tr>`;
   }
   html += '</tbody></table>';
   zone.innerHTML = html;
@@ -411,14 +451,20 @@ function echap(s) {
 }
 
 /* ---------- Sauvegarde / récupération ---------- */
+const enTexte = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+const REGLAGES = ['appareils', 'contacts'];
+
 $('#sauver').addEventListener('click', async () => {
-  const lecteur = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-  const donnees = [];
-  for (const l of lots) donnees.push({ ...l, photo: l.photo ? await lecteur(l.photo) : null });
-  const fichier = new File([JSON.stringify({ app: 'registre-huitres', version: 1, date: aujourdhui(), lots: donnees })],
-    `sauvegarde-huitres-${aujourdhui()}.json`, { type: 'application/json' });
+  const contenu = { app: 'registre-huitres', version: 2, date: aujourdhui(), stores: {}, reglages: {} };
+  for (const nom of STORES) {
+    const tout = await tx('readonly', (s) => s.getAll(), nom);
+    contenu.stores[nom] = [];
+    for (const x of tout) contenu.stores[nom].push(x.photo ? { ...x, photo: await enTexte(x.photo) } : x);
+  }
+  for (const cle of REGLAGES) contenu.reglages[cle] = localStorage.getItem(cle);
+  const fichier = new File([JSON.stringify(contenu)], `sauvegarde-registre-${aujourdhui()}.json`, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-    try { await navigator.share({ files: [fichier], title: 'Sauvegarde registre des huîtres' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [fichier], title: 'Sauvegarde du registre' }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   telecharger(fichier.name, fichier);
 });
@@ -429,17 +475,24 @@ $('#restaurer').addEventListener('change', async (e) => {
   if (!fichier) return;
   try {
     const data = JSON.parse(await fichier.text());
-    if (data.app !== 'registre-huitres' || !Array.isArray(data.lots)) throw new Error();
-    if (!confirm(`Récupérer ${data.lots.length} lot(s) de la copie du ${dateLisible(data.date)} ? Les lots avec le même identifiant seront remplacés.`)) return;
-    for (const l of data.lots) {
-      if (l.photo) l.photo = await (await fetch(l.photo)).blob();
-      await enregistrer(l);
+    if (data.app !== 'registre-huitres') throw new Error();
+    const stores = data.stores || { lots: data.lots };   // version 1 : seulement les lots
+    if (!stores.lots) throw new Error();
+    const total = Object.values(stores).reduce((n, l) => n + (l?.length || 0), 0);
+    if (!confirm(`Récupérer ${total} élément(s) de la copie du ${dateLisible(data.date)} ? Ce qui a le même identifiant sera remplacé.`)) return;
+    for (const [nom, liste] of Object.entries(stores)) {
+      if (!STORES.includes(nom) || !Array.isArray(liste)) continue;
+      for (const x of liste) {
+        if (x.photo) x.photo = await (await fetch(x.photo)).blob();
+        await tx('readwrite', (s) => s.put(x), nom);
+      }
     }
+    for (const cle of REGLAGES) if (data.reglages?.[cle]) localStorage.setItem(cle, data.reglages[cle]);
     $('#dlg-menu').close();
     toast('Copie récupérée');
-    rafraichir();
+    rafraichirTout();
   } catch {
-    alert("Ce fichier n'est pas une copie du registre des huîtres.");
+    alert("Ce fichier n'est pas une copie du registre.");
   }
 });
 
@@ -453,29 +506,50 @@ function toast(msg) {
 }
 
 $('#btn-ajouter').addEventListener('click', () => ouvrirFormulaire());
-$('#btn-menu').addEventListener('click', () => $('#dlg-menu').showModal());
+$('#btn-menu').addEventListener('click', () => {
+  const ex = EXPORTS[sectionActive];
+  $('#export-section').hidden = !ex;
+  $('#note-huitres').hidden = sectionActive !== 'huitres';
+  if (ex) $('#export-titre').textContent = 'Exporter : ' + $(`.sections [data-section="${sectionActive}"]`).firstChild.textContent.trim();
+  $('#dlg-menu').showModal();
+});
+$('#bandeau-jeter').addEventListener('click', () => document.querySelector('.onglets [data-filtre="garder"]').click());
 $('#lien-regles').addEventListener('click', (e) => { e.preventDefault(); $('#dlg-regles').showModal(); });
 document.querySelectorAll('[data-fermer]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 // Toucher en dehors d'une petite fenêtre la ferme
 document.querySelectorAll('dialog.petit-dlg').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
-(async function demarrer() {
-  await ouvrirBase();
-  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+async function rafraichirTout() {
   await rafraichir();
   await rafraichirTaches();
-  changerSection(localStorage.getItem('section') === 'taches' ? 'taches' : 'huitres');
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-})();
+  await rafraichirResto();   // resto.js
+}
 
-/* ---------- Sections : Huîtres / Tâches ---------- */
+// resto.js est chargé après ce fichier : on démarre quand toute la page est prête.
+window.addEventListener('DOMContentLoaded', async () => {
+  await ouvrirBase();
+  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+  await rafraichirTout();
+  const derniere = localStorage.getItem('section');
+  changerSection(document.querySelector(`.sections [data-section="${derniere}"]`) ? derniere : 'huitres');
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+});
+
+/* ---------- Sections ---------- */
+let sectionActive = 'huitres';
 function changerSection(nom) {
+  sectionActive = nom;
   localStorage.setItem('section', nom);
-  document.querySelectorAll('.sections button').forEach((b) => b.classList.toggle('actif', b.dataset.section === nom));
-  $('#vue-liste').hidden = nom !== 'huitres';
+  document.querySelectorAll('.sections button').forEach((b) => {
+    b.classList.toggle('actif', b.dataset.section === nom);
+    if (b.dataset.section === nom) b.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  });
+  for (const b of document.querySelectorAll('.sections button')) {
+    const vue = b.dataset.section === 'huitres' ? '#vue-liste' : '#vue-' + b.dataset.section;
+    $(vue).hidden = b.dataset.section !== nom;
+  }
   $('#btn-ajouter').hidden = nom !== 'huitres';
-  $('#btn-menu').hidden = nom !== 'huitres';
-  $('#vue-taches').hidden = nom !== 'taches';
+  window.scrollTo(0, 0);
 }
 document.querySelectorAll('.sections button').forEach((b) => b.addEventListener('click', () => changerSection(b.dataset.section)));
 
@@ -545,4 +619,4 @@ $('#effacer-faites').addEventListener('click', async () => {
 });
 
 // Les tâches « chaque jour » se décochent au changement de jour, même si l'app reste ouverte.
-document.addEventListener('visibilitychange', () => { if (!document.hidden && db) { rafraichirTaches(); rafraichir(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && db) rafraichirTout(); });

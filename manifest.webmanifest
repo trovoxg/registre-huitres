@@ -1,6 +1,6 @@
 {
-  "name": "Registre des huîtres",
-  "short_name": "Huîtres",
+  "name": "Registre du restaurant",
+  "short_name": "Registre",
   "lang": "fr-CA",
   "start_url": "./",
   "scope": "./",
