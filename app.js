@@ -559,7 +559,14 @@ function changerSection(nom) {
   document.querySelectorAll('.sections button').forEach((b) => b.classList.toggle('actif', b.dataset.onglet === onglet));
   document.querySelectorAll('[data-aller]').forEach((b) => b.classList.toggle('actif', b.dataset.aller === nom));
   $('#titre-section').textContent = titre;
+  $('#date-du-jour').hidden = nom !== 'aujourdhui';
   $('#btn-menu').textContent = EXPORTS[nom] ? 'Exporter' : 'Sauvegarde';
+  // la pastille glisse sous l'onglet actif
+  const onglets = [...document.querySelectorAll('.sections button')];
+  $('.sections').style.setProperty('--i', onglets.findIndex((b) => b.dataset.onglet === onglet));
+  // la page apparaît en douceur
+  const vue = $(SECTIONS[nom].vue);
+  vue.classList.remove('entre'); void vue.offsetWidth; vue.classList.add('entre');
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.sections button').forEach((b) => b.addEventListener('click', () => {

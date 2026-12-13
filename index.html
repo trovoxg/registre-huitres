@@ -3,22 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14323a">
+<meta name="theme-color" content="#0d2730">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Registre">
 <title>Registre du restaurant</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
-  <h1 id="titre-section">Huîtres</h1>
-  <button id="btn-menu" class="ghost" aria-label="Exporter et options">Exporter</button>
+  <div class="top-ligne">
+    <span class="marque">Registre</span>
+    <button id="btn-menu" class="verre" aria-label="Exporter et sauvegarder">Exporter</button>
+  </div>
+  <h1 id="titre-section">Aujourd'hui</h1>
+  <p id="date-du-jour" class="date-jour"></p>
 </header>
 
 <nav class="sections" aria-label="Sections">
+  <span class="indicateur" aria-hidden="true"></span>
   <button data-onglet="aujourdhui"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/><path d="M9 14.5l2 2 4-4"/></svg><span class="nom">Aujourd'hui</span> <span id="n-aujourdhui" class="badge rouge"></span></button>
   <button data-onglet="huitres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13c0-5 3.6-8 8-8s8 3 8 8c0 3.3-3.6 6-8 6s-8-2.7-8-6z"/><path d="M7.5 13c1-2.4 2.6-4 4.5-4s3.5 1.6 4.5 4"/></svg><span class="nom">Huîtres</span> <span id="n-huitres" class="badge rouge"></span></button>
   <button data-onglet="froid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg><span class="nom">Froid</span> <span id="n-froid" class="badge rouge"></span></button>
@@ -44,7 +53,6 @@
 </main>
 
 <main id="vue-aujourdhui" hidden>
-  <p id="date-du-jour" class="date-jour"></p>
   <div id="a-faire" class="cartes-jour"></div>
   <h2 class="titre-groupe">Tâches <span id="n-taches" class="compte"></span></h2>
   <form id="form-tache" class="ajout-tache">
@@ -61,7 +69,7 @@
 </main>
 
 <main id="vue-temps" hidden>
-  <nav class="onglets sous"><button data-aller="temps">Frigos <span class="compte" data-compte="temps"></span></button><button data-aller="refroid">Refroidissement <span class="compte" data-compte="refroid"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="temps">Frigos <span class="compte" data-compte="temps"></span></button><button data-aller="refroid">Refroidissement <span class="compte" data-compte="refroid"></span></button></nav>
   <p class="aide">Deux relevés par jour, à l'ouverture et à la fermeture. Maximum 4 °C au frigo, -18 °C au congélateur.</p>
   <div id="appareils" class="cartes"></div>
   <button id="gerer-appareils" class="ghost centre">Ajouter ou retirer un appareil</button>
@@ -70,14 +78,14 @@
 </main>
 
 <main id="vue-receptions" hidden>
-  <nav class="onglets sous"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button></nav>
   <button id="btn-reception" class="primaire large">+ Nouvelle livraison</button>
   <ul id="liste-receptions" class="liste-simple"></ul>
   <p id="receptions-vide" class="vide" hidden>Aucune livraison notée.</p>
 </main>
 
 <main id="vue-pertes" hidden>
-  <nav class="onglets sous"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button></nav>
   <button id="btn-perte" class="primaire large">+ Noter une perte</button>
   <div id="stats-pertes" class="stats"></div>
   <ul id="liste-pertes" class="liste-simple"></ul>
@@ -91,7 +99,7 @@
   <p id="commandes-vide" class="vide" hidden>Ajoute les produits que tu commandes souvent, avec leur fournisseur. Ils restent dans la liste pour la prochaine fois.</p>
 </main>
 <main id="vue-refroid" hidden>
-  <nav class="onglets sous"><button data-aller="temps">Frigos <span class="compte" data-compte="temps"></span></button><button data-aller="refroid">Refroidissement <span class="compte" data-compte="refroid"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="temps">Frigos <span class="compte" data-compte="temps"></span></button><button data-aller="refroid">Refroidissement <span class="compte" data-compte="refroid"></span></button></nav>
   <button id="btn-refroid" class="primaire large">+ Commencer un refroidissement</button>
   <p class="aide">Aliments cuits à refroidir (soupe, bouillon, braisé, riz…) : de 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus.</p>
   <div id="refroid-encours" class="cartes"></div>
@@ -447,7 +455,7 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js"></script>
-<script src="resto.js"></script>
+<script src="app.js?v=6"></script>
+<script src="resto.js?v=6"></script>
 </body>
 </html>

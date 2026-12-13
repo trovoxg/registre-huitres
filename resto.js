@@ -718,9 +718,13 @@ function majAujourdhui() {
   zone.innerHTML = '';
   for (const [niveau, titre, texte, page] of items) {
     const b = element('button', 'carte-jour ' + niveau);
+    b.style.setProperty('--n', zone.children.length);
+    const icone = element('span', 'icone');
+    const svg = document.querySelector(`.sections [data-onglet="${SECTIONS[page].onglet}"] svg`);
+    if (svg) icone.appendChild(svg.cloneNode(true));
     const t = element('span', 'txt');
     t.append(element('b', '', titre), element('span', '', texte));
-    b.append(t, element('span', 'fleche', '›'));
+    b.append(icone, t, element('span', 'fleche', '›'));
     b.onclick = () => changerSection(page);
     zone.appendChild(b);
   }
