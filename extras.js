@@ -249,3 +249,12 @@ new MutationObserver(() => {
   }
   etaitComplet = c;
 }).observe(anneau, { attributes: true, attributeFilter: ['class'] });
+
+/* ================= Heure à côté de la date (Aujourd'hui) ================= */
+function majHeure() {
+  const n = new Date();
+  $('#heure-du-jour').textContent = `${n.getHours()}\u00a0h\u00a0${String(n.getMinutes()).padStart(2, '0')}`;
+}
+majHeure();
+setInterval(majHeure, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) majHeure(); });

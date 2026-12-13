@@ -755,7 +755,7 @@ function majAujourdhui() {
   const zone = $('#a-faire');
   if (!zone || !db) return;
   const d = new Date().toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#date-du-jour').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+  $('#date-texte').textContent = d.charAt(0).toUpperCase() + d.slice(1);
   const auj = aujourdhui();
   const items = [];   // [niveau, titre, texte, page]
 

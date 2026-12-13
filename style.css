@@ -488,7 +488,9 @@ main { box-shadow: 0 -10px 30px -18px rgba(0,0,0,.35); }
 .top > *:not(.motif) { z-index: 1; }
 .top h1 { view-transition-name: titre; text-shadow: 0 2px 18px rgba(0,0,0,.25); }
 .marque { color: #b8c0c2; }
-.date-jour { color: #c3cacc; }
+.date-jour { color: #c3cacc; display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; }
+.date-jour .heure { font-variant-numeric: tabular-nums; font-weight: 600; color: #fff; }
+.date-jour .heure::before { content: ''; display: inline-block; width: 1px; height: .9em; margin-right: 10px; vertical-align: -1px; background: rgba(255,255,255,.3); }
 
 /* Barre compacte : le titre se range en haut quand on fait défiler */
 .barre-compacte {
