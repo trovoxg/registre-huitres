@@ -213,37 +213,17 @@ window.addEventListener('scroll', majBarre, { passive: true });
 const changerSansEffet = changerSection;
 let pret = false;
 changerSection = function (nom) {
-  const faire = () => { changerSansEffet(nom); barre.textContent = $('#titre-section').textContent; majBarre(); };
+  const faire = () => {
+    changerSansEffet(nom);
+    const t = $('#titre-section');
+    t.classList.toggle('long', t.textContent.length > 13);   // « Refroidissement » doit tenir sur la largeur du téléphone
+    barre.textContent = t.textContent; majBarre();
+  };
   if (!pret || calme.matches || !document.startViewTransition) return faire();
   document.startViewTransition(faire);
 };
 barre.textContent = $('#titre-section').textContent;
 setTimeout(() => { pret = true; }, 600);
-
-// Reflet nacré : suit l'inclinaison du téléphone (Android) ou la souris (ordinateur)
-const bandeHaut = $(".top");
-let cible = { x: 0, y: 0 }, actuel = { x: 0, y: 0 }, boucle = null;
-function anime() {
-  actuel.x += (cible.x - actuel.x) * 0.08;
-  actuel.y += (cible.y - actuel.y) * 0.08;
-  bandeHaut.style.setProperty('--tx', actuel.x.toFixed(1) + 'px');
-  bandeHaut.style.setProperty('--ty', actuel.y.toFixed(1) + 'px');
-  boucle = Math.abs(cible.x - actuel.x) + Math.abs(cible.y - actuel.y) > 0.2 ? requestAnimationFrame(anime) : null;
-}
-function viser(x, y) {
-  if (calme.matches) return;
-  cible = { x: Math.max(-60, Math.min(60, x)), y: Math.max(-40, Math.min(40, y)) };
-  if (!boucle) boucle = requestAnimationFrame(anime);
-}
-window.addEventListener('deviceorientation', (e) => {
-  if (e.gamma == null) return;
-  viser(e.gamma * 2.2, (e.beta - 45) * 1.2);
-});
-bandeHaut.addEventListener('pointermove', (e) => {
-  if (e.pointerType !== 'mouse') return;
-  const r = bandeHaut.getBoundingClientRect();
-  viser((e.clientX - r.left - r.width / 2) / 4, (e.clientY - r.top - r.height / 2) / 3);
-});
 
 // Les pastilles rebondissent quand leur nombre change
 document.querySelectorAll('.badge').forEach((b) => {
