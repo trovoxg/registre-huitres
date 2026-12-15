@@ -474,7 +474,7 @@ body { background: var(--glace); }
   font-variation-settings: "wdth" 112; letter-spacing: -.02em; text-wrap: balance;
   view-transition-name: titre;
 }
-.top:has(.anneau:not([hidden])) h1 { padding-right: 92px; }
+.top:has(.anneau:not([hidden])) h1, .top:has(.anneau:not([hidden])) .date-jour { padding-right: 92px; }
 .top h1.long { font-size: 2.05rem; font-variation-settings: "wdth" 100; }
 .date-jour { margin: 10px 0 0; color: var(--doux); font-size: .98rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; }
 .date-jour .heure { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--encre); }
@@ -623,58 +623,46 @@ dialog.plein[open] { animation: feuille .32s var(--doux-sortie); }
 
 
 /* =====================================================================
-   Carrelage métro : mur de tuiles blanches posées en quinconce,
-   noir et blanc de bistro. Le fond est le seul décor.
+   Tout blanc, avec un fond qui respire : un halo de couleur flou en haut
+   et une grande huître dessinée au trait, très pâle, comme un filigrane.
    ===================================================================== */
-:root { --tuiles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23fafaf8'/%3E%3Cg fill='%23e3e3dd'%3E%3Crect width='64' height='1.5'/%3E%3Crect y='32' width='64' height='1.5'/%3E%3Crect width='1.5' height='32'/%3E%3Crect x='32' y='32' width='1.5' height='32'/%3E%3C/g%3E%3C/svg%3E"); --bord-fort: #161918; --fond-tuile: #fafaf8; }
-@media (prefers-color-scheme: dark) { :root { --tuiles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23151716'/%3E%3Cg fill='%23222624'%3E%3Crect width='64' height='1.5'/%3E%3Crect y='32' width='64' height='1.5'/%3E%3Crect width='1.5' height='32'/%3E%3Crect x='32' y='32' width='1.5' height='32'/%3E%3C/g%3E%3C/svg%3E"); --bord-fort: #d9dcda; --fond-tuile: #151716; } }
-body { background: var(--fond-tuile) var(--tuiles) repeat; background-attachment: scroll; }
-.top { background: transparent; border-bottom: 0; }
-.top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--bord-fort); }
-.top { position: relative; }
-.top h1, .date-jour, .marque { text-shadow: 0 0 6px var(--fond-tuile), 0 0 2px var(--fond-tuile); }
-.date-jour { color: var(--encre); }
-.marque { color: var(--encre); }
-button.verre { border: 1.5px solid var(--bord-fort); background: var(--nacre); }
-
-/* Cartes : blanches, cadre noir net, comme une étiquette de menu */
-.lot, .ligne, .tache, .carte, .stat, .fiche, .carte-jour, .tout-bon, .bandeau-jeter {
-  border: 1.5px solid var(--bord-fort); box-shadow: none; border-radius: 10px;
+:root {
+  --entete: transparent; --entete-texte: var(--encre); --entete-doux: var(--doux); --entete-trait: var(--ligne);
+  --halo-a: rgba(110, 172, 182, .38); --halo-b: rgba(210, 190, 150, .26);
+  --filigrane: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='90 100 332 312'%3E%3Cg fill='none' stroke='%23161918' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M110 270c0-90 66-150 146-150s146 60 146 150c0 70-62 122-146 122S110 340 110 270z'/%3E%3Cpath d='M150 268c18-48 58-82 106-82s88 34 106 82'/%3E%3Cpath d='M180 316c22 18 48 28 76 28s54-10 76-28'/%3E%3Ccircle cx='256' cy='262' r='26'/%3E%3C/g%3E%3C/svg%3E"); --filigrane-force: .07;
 }
-.carte-jour.rouge, .ligne.rouge, .carte.alerte, .bandeau-jeter { border-color: var(--bord-fort); box-shadow: inset 5px 0 0 var(--corail); }
-.carte-jour.orange, .ligne.orange { border-color: var(--bord-fort); box-shadow: inset 5px 0 0 var(--ambre); }
-.tache.faite { border-color: color-mix(in srgb, var(--bord-fort) 30%, transparent); }
-.carte-jour .icone { border-radius: 8px; }
-@media (hover: hover) { .carte-jour:hover, .lot:hover, .ligne.cliquable:hover { border-color: var(--bord-fort); background: color-mix(in srgb, var(--nacre) 94%, var(--encre)); } }
-.titre-groupe, .aide, .vide, .groupe-tete { text-shadow: 0 0 6px var(--fond-tuile), 0 0 2px var(--fond-tuile); }
-.aide, .vide { color: var(--encre); }
-
-/* Champs et pastilles : même cadre noir */
-.recherche input, .saisie input, .ajout-tache > input, .article .qte { border: 1.5px solid var(--bord-fort); background: var(--nacre); border-radius: 10px; }
-.onglets { background: var(--nacre); border: 1.5px solid var(--bord-fort); border-radius: 12px; }
-.onglets button.actif { background: var(--bouton); color: var(--fond-tuile); box-shadow: none; }
-@media (prefers-color-scheme: dark) { .onglets button.actif { color: #111312; } }
-button.primaire { border-radius: 10px; }
-button.centre, .bouton, button.danger, button.vider { border-width: 1.5px; }
-
-/* Barre du bas : blanche, cadre noir, l'onglet actif en noir plein */
-.sections { border: 1.5px solid var(--bord-fort); box-shadow: none; border-radius: 18px; }
-.indicateur { background: var(--bouton); border-radius: 13px; }
-.sections button { border-radius: 13px; }
-.sections button.actif { color: var(--fond-tuile); }
-@media (prefers-color-scheme: dark) { .sections button.actif { color: #111312; } }
-.badge { border-color: var(--nacre); }
-
-/* Barre compacte : bande blanche, filet noir */
-.barre-compacte { background: var(--nacre); border-bottom: 1.5px solid var(--bord-fort); }
-
-/* Fenêtres : fond de tuiles aussi, en-tête blanc */
-dialog.plein { background: var(--fond-tuile) var(--tuiles) repeat; }
-.dlg-tete { border-bottom: 1.5px solid var(--bord-fort); }
-.petit-dlg { border: 1.5px solid var(--bord-fort); }
-.dlg-corps label, fieldset.choix legend { text-shadow: 0 0 6px var(--fond-tuile), 0 0 2px var(--fond-tuile); }
-.dlg-corps input, .dlg-corps select, .dlg-corps textarea, fieldset.choix, .photo-zone { border-width: 1.5px; border-color: var(--bord-fort); }
-.photo-zone { border-style: dashed; }
+@media (prefers-color-scheme: dark) {
+  :root { --halo-a: rgba(70, 130, 140, .22); --halo-b: rgba(150, 120, 80, .12); --filigrane: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='90 100 332 312'%3E%3Cg fill='none' stroke='%23eceeed' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M110 270c0-90 66-150 146-150s146 60 146 150c0 70-62 122-146 122S110 340 110 270z'/%3E%3Cpath d='M150 268c18-48 58-82 106-82s88 34 106 82'/%3E%3Cpath d='M180 316c22 18 48 28 76 28s54-10 76-28'/%3E%3Ccircle cx='256' cy='262' r='26'/%3E%3C/g%3E%3C/svg%3E"); --filigrane-force: .06; }
+}
+body {
+  background:
+    radial-gradient(70% 45% at 100% 0%, var(--halo-a) 0%, transparent 70%),
+    radial-gradient(60% 40% at 0% 12%, var(--halo-b) 0%, transparent 70%),
+    var(--glace);
+  background-attachment: fixed;
+}
+@media (prefers-color-scheme: light) { :root { --glace: #f7f8f7; } }
+body::after {
+  content: ''; position: fixed; z-index: 15; pointer-events: none;
+  width: 460px; height: 432px; right: -150px; top: 36%;
+  background: var(--filigrane) center / contain no-repeat;
+  opacity: var(--filigrane-force); transform: rotate(-8deg);
+}
+.top { background: transparent; color: var(--encre); border-bottom: 0; padding-bottom: 26px; min-height: calc(240px + env(safe-area-inset-top)); }
+.top .date-jour { margin: auto 0 8px; color: var(--doux); font-size: .92rem; }
+.top h1 { margin: 0; color: var(--encre); }
+.date-jour .heure { color: var(--encre); }
+.date-jour .heure::before { background: var(--ligne); }
+.marque { color: var(--doux); }
+button.verre { background: color-mix(in srgb, var(--nacre) 70%, transparent); color: var(--encre); border: 1px solid var(--ligne); }
+.anneau { bottom: 20px; }
+.anneau .piste { stroke: color-mix(in srgb, var(--encre) 12%, transparent); }
+.anneau .progres { stroke: var(--encre); }
+.anneau.complet .progres { stroke: var(--varech); }
+.anneau-texte span { color: var(--doux); }
+main { margin-top: 0; background: transparent; border-radius: 0; }
+.barre-compacte { background: var(--nacre); color: var(--encre); border-bottom: 1px solid var(--ligne); }
+dialog.plein { background: var(--glace); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
