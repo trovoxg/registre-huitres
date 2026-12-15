@@ -1,3 +1,5 @@
+/* Mode nuit désactivé : l'app reste blanche, même si le téléphone est en mode nuit.
+   Pour le remettre, enlever « (max-width: 0px) and » devant chaque prefers-color-scheme: dark. */
 /* Registre du restaurant
    Thème : le passe d'une cuisine pro. Blanc carrelage, encre noire, traits inox.
    Une seule couleur forte : la pastille du jour, comme les étiquettes de rotation en cuisine. */
@@ -42,7 +44,7 @@
 }
 
 /* ---------- Mode nuit : cuisine fermée, inox sombre ---------- */
-@media (prefers-color-scheme: dark) {
+@media (max-width: 0px) and (prefers-color-scheme: dark) {
   :root {
     --abysse: #191c1b; --abysse-2: #8db4ea;
     --glace: #111312; --nacre: #191c1b; --perle: #262a28;
@@ -474,7 +476,7 @@ body { background: var(--glace); }
   font-variation-settings: "wdth" 112; letter-spacing: -.02em; text-wrap: balance;
   view-transition-name: titre;
 }
-.top:has(.anneau:not([hidden])) h1, .top:has(.anneau:not([hidden])) .date-jour { padding-right: 92px; }
+.top:has(.anneau:not([hidden])) h1 { padding-right: 92px; }
 .top h1.long { font-size: 2.05rem; font-variation-settings: "wdth" 100; }
 .date-jour { margin: 10px 0 0; color: var(--doux); font-size: .98rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; }
 .date-jour .heure { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--encre); }
@@ -550,13 +552,13 @@ main.entre > * { animation: monte .3s var(--doux-sortie) both; }
 
 /* Boutons : noir plein, sans effet */
 button.primaire { background: var(--bouton); color: var(--glace); border-color: var(--bouton); box-shadow: none; }
-@media (prefers-color-scheme: dark) { button.primaire { color: #111312; } }
+@media (max-width: 0px) and (prefers-color-scheme: dark) { button.primaire { color: #111312; } }
 button.large { font-variation-settings: "wdth" 100; border-radius: var(--r); }
 .onglets { background: var(--segment-fond); border-radius: 12px; }
 .onglets button { border-radius: 9px; transition: color .15s ease, background-color .15s ease; }
 .onglets button.actif { box-shadow: 0 1px 2px rgba(22,25,24,.08), 0 0 0 1px rgba(22,25,24,.04); }
 .puces button.actif { color: var(--glace); }
-@media (prefers-color-scheme: dark) { .puces button.actif { color: #111312; } }
+@media (max-width: 0px) and (prefers-color-scheme: dark) { .puces button.actif { color: #111312; } }
 .etat.cours, .bandeau.cours { background: var(--puce-fond); color: var(--abysse-2); }
 
 /* Champs : nets, contour bleu au focus */
@@ -574,7 +576,7 @@ input, select, textarea { accent-color: var(--encre); }
   box-shadow: 0 1px 2px rgba(22,25,24,.06), 0 8px 24px -12px rgba(22,25,24,.18);
   view-transition-name: barre;
 }
-@media (prefers-color-scheme: dark) { .pastille-jour { box-shadow: inset 0 0 0 3px rgba(255,255,255,.22), 0 0 0 1px rgba(255,255,255,.14); } .sections { box-shadow: inset 0 1px 0 rgba(255,255,255,.04); } }
+@media (max-width: 0px) and (prefers-color-scheme: dark) { .pastille-jour { box-shadow: inset 0 0 0 3px rgba(255,255,255,.22), 0 0 0 1px rgba(255,255,255,.14); } .sections { box-shadow: inset 0 1px 0 rgba(255,255,255,.04); } }
 .indicateur { background: var(--gris-fond); box-shadow: none; border-radius: 17px; transition: transform .34s var(--doux-sortie); }
 .sections button { border-radius: 17px; }
 .sections button.actif { color: var(--encre); }
@@ -606,7 +608,7 @@ dialog.plein[open] { animation: feuille .32s var(--doux-sortie); }
 
 /* Message en bas */
 #toast { background: var(--bouton); color: var(--glace); box-shadow: 0 10px 24px -12px rgba(17,19,18,.5); animation: toast .26s var(--doux-sortie); }
-@media (prefers-color-scheme: dark) { #toast { color: #111312; } }
+@media (max-width: 0px) and (prefers-color-scheme: dark) { #toast { color: #111312; } }
 @keyframes toast { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* Courbes : encre au lieu du bleu */
@@ -631,7 +633,7 @@ dialog.plein[open] { animation: feuille .32s var(--doux-sortie); }
   --halo-a: rgba(110, 172, 182, .38); --halo-b: rgba(210, 190, 150, .26);
   --filigrane: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='90 100 332 312'%3E%3Cg fill='none' stroke='%23161918' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M110 270c0-90 66-150 146-150s146 60 146 150c0 70-62 122-146 122S110 340 110 270z'/%3E%3Cpath d='M150 268c18-48 58-82 106-82s88 34 106 82'/%3E%3Cpath d='M180 316c22 18 48 28 76 28s54-10 76-28'/%3E%3Ccircle cx='256' cy='262' r='26'/%3E%3C/g%3E%3C/svg%3E"); --filigrane-force: .07;
 }
-@media (prefers-color-scheme: dark) {
+@media (max-width: 0px) and (prefers-color-scheme: dark) {
   :root { --halo-a: rgba(70, 130, 140, .22); --halo-b: rgba(150, 120, 80, .12); --filigrane: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='90 100 332 312'%3E%3Cg fill='none' stroke='%23eceeed' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M110 270c0-90 66-150 146-150s146 60 146 150c0 70-62 122-146 122S110 340 110 270z'/%3E%3Cpath d='M150 268c18-48 58-82 106-82s88 34 106 82'/%3E%3Cpath d='M180 316c22 18 48 28 76 28s54-10 76-28'/%3E%3Ccircle cx='256' cy='262' r='26'/%3E%3C/g%3E%3C/svg%3E"); --filigrane-force: .06; }
 }
 body {
@@ -641,15 +643,10 @@ body {
     var(--glace);
   background-attachment: fixed;
 }
-@media (prefers-color-scheme: light) { :root { --glace: #f7f8f7; } }
-body::after {
-  content: ''; position: fixed; z-index: 15; pointer-events: none;
-  width: 460px; height: 432px; right: -150px; top: 36%;
-  background: var(--filigrane) center / contain no-repeat;
-  opacity: var(--filigrane-force); transform: rotate(-8deg);
-}
+:root { --glace: #f7f8f7; }
 .top { background: transparent; color: var(--encre); border-bottom: 0; padding-bottom: 26px; min-height: calc(240px + env(safe-area-inset-top)); }
-.top .date-jour { margin: auto 0 8px; color: var(--doux); font-size: .92rem; }
+.top .date-jour { margin: 0; color: var(--encre); font-size: .95rem; font-weight: 500; }
+.top .marque { margin: auto 0 6px; font-size: .92rem; }
 .top h1 { margin: 0; color: var(--encre); }
 .date-jour .heure { color: var(--encre); }
 .date-jour .heure::before { background: var(--ligne); }
