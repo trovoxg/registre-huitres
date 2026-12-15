@@ -621,6 +621,61 @@ dialog.plein[open] { animation: feuille .32s var(--doux-sortie); }
 @keyframes disparait { to { opacity: 0; } }
 @keyframes apparaitpage { from { opacity: 0; } }
 
+
+/* =====================================================================
+   Carrelage métro : mur de tuiles blanches posées en quinconce,
+   noir et blanc de bistro. Le fond est le seul décor.
+   ===================================================================== */
+:root { --tuiles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23fafaf8'/%3E%3Cg fill='%23e3e3dd'%3E%3Crect width='64' height='1.5'/%3E%3Crect y='32' width='64' height='1.5'/%3E%3Crect width='1.5' height='32'/%3E%3Crect x='32' y='32' width='1.5' height='32'/%3E%3C/g%3E%3C/svg%3E"); --bord-fort: #161918; --fond-tuile: #fafaf8; }
+@media (prefers-color-scheme: dark) { :root { --tuiles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23151716'/%3E%3Cg fill='%23222624'%3E%3Crect width='64' height='1.5'/%3E%3Crect y='32' width='64' height='1.5'/%3E%3Crect width='1.5' height='32'/%3E%3Crect x='32' y='32' width='1.5' height='32'/%3E%3C/g%3E%3C/svg%3E"); --bord-fort: #d9dcda; --fond-tuile: #151716; } }
+body { background: var(--fond-tuile) var(--tuiles) repeat; background-attachment: scroll; }
+.top { background: transparent; border-bottom: 0; }
+.top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--bord-fort); }
+.top { position: relative; }
+.top h1, .date-jour, .marque { text-shadow: 0 0 6px var(--fond-tuile), 0 0 2px var(--fond-tuile); }
+.date-jour { color: var(--encre); }
+.marque { color: var(--encre); }
+button.verre { border: 1.5px solid var(--bord-fort); background: var(--nacre); }
+
+/* Cartes : blanches, cadre noir net, comme une étiquette de menu */
+.lot, .ligne, .tache, .carte, .stat, .fiche, .carte-jour, .tout-bon, .bandeau-jeter {
+  border: 1.5px solid var(--bord-fort); box-shadow: none; border-radius: 10px;
+}
+.carte-jour.rouge, .ligne.rouge, .carte.alerte, .bandeau-jeter { border-color: var(--bord-fort); box-shadow: inset 5px 0 0 var(--corail); }
+.carte-jour.orange, .ligne.orange { border-color: var(--bord-fort); box-shadow: inset 5px 0 0 var(--ambre); }
+.tache.faite { border-color: color-mix(in srgb, var(--bord-fort) 30%, transparent); }
+.carte-jour .icone { border-radius: 8px; }
+@media (hover: hover) { .carte-jour:hover, .lot:hover, .ligne.cliquable:hover { border-color: var(--bord-fort); background: color-mix(in srgb, var(--nacre) 94%, var(--encre)); } }
+.titre-groupe, .aide, .vide, .groupe-tete { text-shadow: 0 0 6px var(--fond-tuile), 0 0 2px var(--fond-tuile); }
+.aide, .vide { color: var(--encre); }
+
+/* Champs et pastilles : même cadre noir */
+.recherche input, .saisie input, .ajout-tache > input, .article .qte { border: 1.5px solid var(--bord-fort); background: var(--nacre); border-radius: 10px; }
+.onglets { background: var(--nacre); border: 1.5px solid var(--bord-fort); border-radius: 12px; }
+.onglets button.actif { background: var(--bouton); color: var(--fond-tuile); box-shadow: none; }
+@media (prefers-color-scheme: dark) { .onglets button.actif { color: #111312; } }
+button.primaire { border-radius: 10px; }
+button.centre, .bouton, button.danger, button.vider { border-width: 1.5px; }
+
+/* Barre du bas : blanche, cadre noir, l'onglet actif en noir plein */
+.sections { border: 1.5px solid var(--bord-fort); box-shadow: none; border-radius: 18px; }
+.indicateur { background: var(--bouton); border-radius: 13px; }
+.sections button { border-radius: 13px; }
+.sections button.actif { color: var(--fond-tuile); }
+@media (prefers-color-scheme: dark) { .sections button.actif { color: #111312; } }
+.badge { border-color: var(--nacre); }
+
+/* Barre compacte : bande blanche, filet noir */
+.barre-compacte { background: var(--nacre); border-bottom: 1.5px solid var(--bord-fort); }
+
+/* Fenêtres : fond de tuiles aussi, en-tête blanc */
+dialog.plein { background: var(--fond-tuile) var(--tuiles) repeat; }
+.dlg-tete { border-bottom: 1.5px solid var(--bord-fort); }
+.petit-dlg { border: 1.5px solid var(--bord-fort); }
+.dlg-corps label, fieldset.choix legend { text-shadow: 0 0 6px var(--fond-tuile), 0 0 2px var(--fond-tuile); }
+.dlg-corps input, .dlg-corps select, .dlg-corps textarea, fieldset.choix, .photo-zone { border-width: 1.5px; border-color: var(--bord-fort); }
+.photo-zone { border-style: dashed; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
