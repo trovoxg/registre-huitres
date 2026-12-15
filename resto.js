@@ -810,6 +810,7 @@ function majAujourdhui() {
   anneau.hidden = sectionActive !== 'aujourdhui' || !total;
   $('#anneau-chiffre').textContent = `${faits}/${total}`;
   anneau.classList.toggle('complet', total > 0 && faits === total);
+  anneau.classList.toggle('vide', faits === 0);
   anneau.setAttribute('aria-label', `${faits} contrôles faits sur ${total} aujourd'hui`);
   anneau.querySelector('.progres').style.strokeDasharray = `${total ? (faits / total) * 100 : 0} 100`;
 

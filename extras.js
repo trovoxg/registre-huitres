@@ -220,7 +220,8 @@ changerSection = function (nom) {
     barre.textContent = t.textContent; majBarre();
   };
   if (!pret || calme.matches || !document.startViewTransition) return faire();
-  document.startViewTransition(faire);
+  const t = document.startViewTransition(faire);
+  t.ready.catch(() => {}); t.finished.catch(() => {});
 };
 barre.textContent = $('#titre-section').textContent;
 setTimeout(() => { pret = true; }, 600);
@@ -258,3 +259,21 @@ function majHeure() {
 majHeure();
 setInterval(majHeure, 10000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) majHeure(); });
+
+/* ---------- Pastille du jour : couleurs des étiquettes de rotation en cuisine ---------- */
+(function pastilleDuJour() {
+  const JOURS = [
+    ['DIM', '#161918'], ['LUN', '#1f5fbf'], ['MAR', '#f2c200', 'clair'], ['MER', '#c8102e'],
+    ['JEU', '#7a4a24'], ['VEN', '#2e8b3a'], ['SAM', '#e8710a'],
+  ];
+  const p = $('#pastille-jour');
+  if (!p) return;
+  function maj() {
+    const [nom, couleur, clair] = JOURS[new Date().getDay()];
+    p.textContent = nom;
+    p.style.setProperty('--pastille', couleur);
+    p.classList.toggle('clair', !!clair);
+  }
+  maj();
+  setInterval(maj, 60000);
+})();
