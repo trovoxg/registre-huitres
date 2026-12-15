@@ -661,6 +661,16 @@ main { margin-top: 0; background: transparent; border-radius: 0; }
 .barre-compacte { background: var(--nacre); color: var(--encre); border-bottom: 1px solid var(--ligne); }
 dialog.plein { background: var(--glace); }
 
+/* Nettoyage et cuisson */
+.txt-nettoyage { display: flex; flex-direction: column; gap: 2px; }
+.txt-nettoyage .quand { color: var(--doux); font-size: .82rem; text-decoration: none; }
+.tache.faite .txt-nettoyage .quand { color: var(--varech); }
+.form-cuisson label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 12px; }
+.form-cuisson input:not([type=number]), .form-cuisson select {
+  display: block; width: 100%; margin-top: 6px; padding: 12px 14px; font-size: 1rem; min-height: 48px;
+  border: 1px solid var(--ligne); border-radius: var(--r-petit); background: var(--nacre);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
@@ -690,3 +700,5 @@ dialog.plein { background: var(--glace); }
   #impression .rapport-regles { font-size: 9pt; color: #345; max-width: 160mm; line-height: 1.5; }
   @page { size: landscape; margin: 12mm; }
 }
+
+.top-droite { margin-left: auto; }

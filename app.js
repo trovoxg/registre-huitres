@@ -27,10 +27,10 @@ function dateLisible(iso) {
 
 /* ---------- Base locale ---------- */
 let db;
-const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas'];
+const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas', 'chaud', 'nettoyage'];
 function ouvrirBase() {
   return new Promise((ok, ko) => {
-    const r = indexedDB.open('registre-huitres', 4);
+    const r = indexedDB.open('registre-huitres', 5);
     r.onupgradeneeded = () => {
       const base = r.result;
       for (const nom of STORES) if (!base.objectStoreNames.contains(nom)) base.createObjectStore(nom, { keyPath: 'id' });
@@ -458,7 +458,7 @@ function echap(s) {
 
 /* ---------- Sauvegarde / récupération ---------- */
 const enTexte = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-const REGLAGES = ['appareils', 'contacts', 'dureesPrepas', 'nomResto'];
+const REGLAGES = ['appareils', 'contacts', 'dureesPrepas', 'nomResto', 'appareilsChauds', 'nettoyages'];
 
 // Suivi des copies : date de la dernière copie et nombre d'éléments à ce moment-là
 const etatCopie = { total: 0 };
@@ -567,6 +567,7 @@ async function rafraichirTout() {
   await rafraichirTaches();
   await compterTout();
   await rafraichirResto();   // resto.js
+  if (typeof rafraichirCuisine === 'function') await rafraichirCuisine();   // cuisine.js
   majAujourdhui();           // resto.js
 }
 
@@ -583,8 +584,10 @@ window.addEventListener('DOMContentLoaded', async () => {
    La barre du bas a 6 onglets ; « Froid » et « Plus » contiennent chacun 2 pages. */
 const SECTIONS = {
   aujourdhui: { vue: '#vue-aujourdhui', onglet: 'aujourdhui', titre: "Aujourd'hui" },
+  nettoyage: { vue: '#vue-nettoyage', onglet: 'aujourdhui', titre: 'Nettoyage' },
   huitres: { vue: '#vue-liste', onglet: 'huitres', titre: 'Huîtres' },
   temps: { vue: '#vue-temps', onglet: 'froid', titre: 'Températures' },
+  chaud: { vue: '#vue-chaud', onglet: 'froid', titre: 'Au chaud' },
   refroid: { vue: '#vue-refroid', onglet: 'froid', titre: 'Refroidissement' },
   prepas: { vue: '#vue-prepas', onglet: 'prepas', titre: 'Préparations' },
   commandes: { vue: '#vue-commandes', onglet: 'commandes', titre: 'Commandes' },

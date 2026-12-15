@@ -164,15 +164,17 @@ $('#exp-rapport').addEventListener('click', async () => {
     const nom = localStorage.getItem('nomResto') || '';
     const p = $('#periode').value;
     const periode = p === 'tout' ? 'Tout le registre' : `Du ${dateLisible(ajouterJours(aujourdhui(), -Number(p)))} au ${dateLisible(aujourdhui())}`;
-    const parties = ['huitres', 'temps', 'refroid', 'receptions'].map((k) => [k, EXPORTS[k]()]);
+    const parties = ['huitres', 'temps', 'chaud', 'refroid', 'nettoyage', 'receptions'].map((k) => [k, EXPORTS[k]()]);
     const compte = (ex) => ex.lignes.length;
     const hors = (ex) => ex.lignes.filter((l) => l.horsNorme).length;
-    const [hu, te, re, li] = parties.map(([, ex]) => ex);
+    const [hu, te, ch, re, ne, li] = parties.map(([, ex]) => ex);
     const enConservation = hu.lignes.filter((l) => etat(l) === 'garder' || etat(l) === 'cours').length;
     const resume = [
       ['Huîtres et mollusques', `${compte(hu)} lot(s) reçu(s)`, `${enConservation} étiquette(s) en cours ou conservée(s)`],
       ['Températures des appareils de froid', `${compte(te)} relevé(s)`, hors(te) ? `${hors(te)} au-dessus du maximum, mesure prise notée` : 'Tous conformes'],
+      ['Températures au chaud (maintien et cuisson)', `${compte(ch)} relevé(s)`, hors(ch) ? `${hors(ch)} trop basse(s), mesure prise notée` : 'Toutes conformes'],
       ['Refroidissement des aliments cuits', `${compte(re)} refroidissement(s)`, hors(re) ? `${hors(re)} hors délai` : 'Tous dans les délais'],
+      ['Nettoyage', `${compte(ne)} nettoyage(s) coché(s)`, ''],
       ['Réception de marchandise', `${compte(li)} livraison(s)`, hors(li) ? `${hors(li)} avec problème ou trop chaude(s)` : 'Toutes conformes'],
     ];
     let html = `<section class="couverture">
@@ -181,7 +183,7 @@ $('#exp-rapport').addEventListener('click', async () => {
       <p class="rapport-periode">${echap(periode)}</p>
       <p>Imprimé le ${dateLisible(aujourdhui())}</p>
       <table class="resume"><tbody>${resume.map(([t, n, e]) => `<tr><th>${t}</th><td>${n}</td><td>${e}</td></tr>`).join('')}</tbody></table>
-      <p class="rapport-regles">Règles suivies : réfrigération à 4 °C ou moins, congélation à -18 °C ou moins ; refroidissement de 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus (MAPAQ) ;
+      <p class="rapport-regles">Règles suivies : réfrigération à 4 °C ou moins, congélation à -18 °C ou moins ; maintien au chaud à 60 °C ou plus ; cuisson à la température interne recommandée par Santé Canada ; refroidissement de 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus (MAPAQ) ;
       étiquettes de mollusques gardées 90 jours après que le dernier contenant est vidé. Les lignes surlignées sont hors norme.</p>
     </section>`;
     for (const [, ex] of parties) {

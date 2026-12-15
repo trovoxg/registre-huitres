@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -36,7 +36,7 @@
   <span class="indicateur" aria-hidden="true"></span>
   <button data-onglet="aujourdhui"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/><path d="M9 14.5l2 2 4-4"/></svg><span class="nom">Aujourd'hui</span> <span id="n-aujourdhui" class="badge rouge"></span></button>
   <button data-onglet="huitres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13c0-5 3.6-8 8-8s8 3 8 8c0 3.3-3.6 6-8 6s-8-2.7-8-6z"/><path d="M7.5 13c1-2.4 2.6-4 4.5-4s3.5 1.6 4.5 4"/></svg><span class="nom">Huîtres</span> <span id="n-huitres" class="badge rouge"></span></button>
-  <button data-onglet="froid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg><span class="nom">Froid</span> <span id="n-froid" class="badge rouge"></span></button>
+  <button data-onglet="froid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg><span class="nom">Temp.</span> <span id="n-froid" class="badge rouge"></span></button>
   <button data-onglet="prepas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5l8-8H19a1.5 1.5 0 0 1 1.5 1.5v7.5l-8 8z"/><circle cx="16" cy="8" r="1.4"/></svg><span class="nom">Prépas</span> <span id="n-prepas" class="badge rouge"></span></button>
   <button data-onglet="commandes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6v3H9z"/><path d="M15 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg><span class="nom">Commandes</span> <span id="n-commandes" class="badge"></span></button>
   <button data-onglet="plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span class="nom">Livraisons</span></button>
@@ -59,6 +59,7 @@
 </main>
 
 <main id="vue-aujourdhui" hidden>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button></nav>
   <div id="a-faire" class="cartes-jour"></div>
   <h2 class="titre-groupe">Tâches <span id="n-taches" class="compte"></span></h2>
   <form id="form-tache" class="ajout-tache">
@@ -75,12 +76,47 @@
 </main>
 
 <main id="vue-temps" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="temps">Frigos <span class="compte" data-compte="temps"></span></button><button data-aller="refroid">Refroidissement <span class="compte" data-compte="refroid"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid">Refroidir <span class="compte" data-compte="refroid"></span></button></nav>
   <p class="aide">Deux relevés par jour, à l'ouverture et à la fermeture. Maximum 4 °C au frigo, -18 °C au congélateur.</p>
   <div id="appareils" class="cartes"></div>
   <button id="gerer-appareils" class="ghost centre">Ajouter ou retirer un appareil</button>
   <h2 class="titre-groupe">Derniers relevés</h2>
   <ul id="releves" class="liste-simple"></ul>
+</main>
+
+<main id="vue-chaud" hidden>
+  <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid">Refroidir <span class="compte" data-compte="refroid"></span></button></nav>
+  <h2 class="titre-groupe">Maintien au chaud</h2>
+  <p class="aide">Bain-marie, table chaude, lampe chauffante : 60 °C ou plus. Vérifie pendant le service.</p>
+  <div id="chauds" class="cartes"></div>
+  <p id="chauds-vide" class="aide" hidden>Aucun appareil au chaud pour le moment.</p>
+  <button id="gerer-chauds" class="ghost centre">Ajouter ou retirer un appareil</button>
+  <h2 class="titre-groupe">Cuisson</h2>
+  <p class="aide">Température au cœur de l'aliment à la fin de la cuisson.</p>
+  <form id="form-cuisson" class="carte form-cuisson">
+    <label>Aliment
+      <input id="cu-aliment" placeholder="ex. Poitrines de poulet" autocomplete="off">
+    </label>
+    <label>Sorte
+      <select id="cu-type"></select>
+    </label>
+    <div class="saisie">
+      <input id="cu-temp" type="number" step="0.1" inputmode="decimal" required placeholder="°C" aria-label="Température au cœur">
+      <button type="submit" class="primaire">Noter</button>
+    </div>
+  </form>
+  <h2 class="titre-groupe">Derniers relevés</h2>
+  <ul id="liste-chaud" class="liste-simple"></ul>
+</main>
+
+<main id="vue-nettoyage" hidden>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button></nav>
+  <p class="aide">Coche chaque nettoyage quand il est fait. L'app note le jour et l'heure pour l'inspecteur.</p>
+  <div id="groupes-nettoyage"></div>
+  <p id="nettoyage-vide" class="vide" hidden>La liste est vide. Ajoute ce qu'il faut nettoyer et à quelle fréquence.</p>
+  <button id="gerer-nettoyage" class="ghost centre">Modifier la liste</button>
+  <h2 class="titre-groupe">Derniers nettoyages</h2>
+  <ul id="historique-nettoyage" class="liste-simple"></ul>
 </main>
 
 <main id="vue-receptions" hidden>
@@ -105,7 +141,7 @@
   <p id="commandes-vide" class="vide" hidden>Ajoute les produits que tu commandes souvent, avec leur fournisseur. Ils restent dans la liste pour la prochaine fois.</p>
 </main>
 <main id="vue-refroid" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="temps">Frigos <span class="compte" data-compte="temps"></span></button><button data-aller="refroid">Refroidissement <span class="compte" data-compte="refroid"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid">Refroidir <span class="compte" data-compte="refroid"></span></button></nav>
   <button id="btn-refroid" class="primaire large">+ Commencer un refroidissement</button>
   <p class="aide">Aliments cuits à refroidir (soupe, bouillon, braisé, riz…) : de 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus.</p>
   <div id="refroid-encours" class="cartes"></div>
@@ -199,6 +235,41 @@
       <select id="ap-type">
         <option value="frigo">Réfrigérateur (max 4 °C)</option>
         <option value="congel">Congélateur (max -18 °C)</option>
+      </select>
+    </label>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Fermer</button>
+      <button type="submit" class="primaire">Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-chauds" class="petit-dlg">
+  <h2>Appareils au chaud</h2>
+  <ul id="liste-chauds" class="liste-simple"></ul>
+  <form id="form-chaud-ap">
+    <label>Nom
+      <input id="ch-nom" required placeholder="ex. Bain-marie du buffet" autocomplete="off">
+    </label>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Fermer</button>
+      <button type="submit" class="primaire">Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-nettoyages" class="petit-dlg">
+  <h2>Liste de nettoyage</h2>
+  <ul id="liste-nettoyages" class="liste-simple"></ul>
+  <form id="form-nettoyage">
+    <label>Quoi nettoyer
+      <input id="ne-nom" required placeholder="ex. Lave-vaisselle détartré" autocomplete="off">
+    </label>
+    <label>À quelle fréquence
+      <select id="ne-freq">
+        <option value="jour">Chaque jour</option>
+        <option value="semaine">Chaque semaine</option>
+        <option value="mois">Chaque mois</option>
       </select>
     </label>
     <div class="boutons">
@@ -471,8 +542,9 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=17"></script>
-<script src="resto.js?v=17"></script>
-<script src="extras.js?v=17"></script>
+<script src="app.js?v=18"></script>
+<script src="resto.js?v=18"></script>
+<script src="cuisine.js?v=18"></script>
+<script src="extras.js?v=18"></script>
 </body>
 </html>

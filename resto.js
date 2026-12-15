@@ -782,6 +782,9 @@ function majAujourdhui() {
   const aCommander = articles.filter((a) => a.manque).length;
   if (aCommander) items.push(['', 'Commandes', `${aCommander} produit(s) coché(s), commande pas encore envoyée`, 'commandes']);
 
+  const cuisine = typeof jourCuisine === 'function' ? jourCuisine() : { items: [], total: 0, faits: 0 };
+  items.push(...cuisine.items);
+
   const rappel = typeof rappelCopie === 'function' ? rappelCopie() : '';
   if (rappel) items.push(['orange', 'Sauvegarde', rappel, 'copie']);
 
@@ -803,9 +806,9 @@ function majAujourdhui() {
 
   // Anneau : relevés de température (2 par appareil) + tâches « chaque jour »
   const quotidiennes = taches.filter((t) => t.quotidienne);
-  const total = appareils().length * 2 + quotidiennes.length;
+  const total = appareils().length * 2 + quotidiennes.length + cuisine.total;
   const faits = appareils().reduce((n, ap) => n + Math.min(2, releves.filter((r) => r.appareilId === ap.id && r.date === auj).length), 0)
-    + quotidiennes.filter(estFaite).length;
+    + quotidiennes.filter(estFaite).length + cuisine.faits;
   const anneau = $('#anneau');
   anneau.hidden = sectionActive !== 'aujourdhui' || !total;
   $('#anneau-chiffre').textContent = `${faits}/${total}`;
@@ -816,5 +819,5 @@ function majAujourdhui() {
 
   const urgents = items.filter((i) => i[0] === 'rouge' || i[0] === 'orange').length;
   $('#n-aujourdhui').textContent = urgents || '';
-  $('#n-froid').textContent = relevesManquants + refroidsEnRetard || '';
+  $('#n-froid').textContent = relevesManquants + refroidsEnRetard + (typeof chaudsManquants === 'function' ? chaudsManquants() : 0) || '';
 }
