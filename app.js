@@ -27,10 +27,10 @@ function dateLisible(iso) {
 
 /* ---------- Base locale ---------- */
 let db;
-const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas', 'chaud', 'nettoyage'];
+const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas', 'chaud', 'nettoyage', 'thermos'];
 function ouvrirBase() {
   return new Promise((ok, ko) => {
-    const r = indexedDB.open('registre-huitres', 5);
+    const r = indexedDB.open('registre-huitres', 6);
     r.onupgradeneeded = () => {
       const base = r.result;
       for (const nom of STORES) if (!base.objectStoreNames.contains(nom)) base.createObjectStore(nom, { keyPath: 'id' });
@@ -458,7 +458,7 @@ function echap(s) {
 
 /* ---------- Sauvegarde / récupération ---------- */
 const enTexte = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-const REGLAGES = ['appareils', 'contacts', 'dureesPrepas', 'nomResto', 'appareilsChauds', 'nettoyages'];
+const REGLAGES = ['appareils', 'contacts', 'dureesPrepas', 'nomResto', 'appareilsChauds', 'nettoyages', 'dernierThermo'];
 
 // Suivi des copies : date de la dernière copie et nombre d'éléments à ce moment-là
 const etatCopie = { total: 0 };

@@ -164,10 +164,10 @@ $('#exp-rapport').addEventListener('click', async () => {
     const nom = localStorage.getItem('nomResto') || '';
     const p = $('#periode').value;
     const periode = p === 'tout' ? 'Tout le registre' : `Du ${dateLisible(ajouterJours(aujourdhui(), -Number(p)))} au ${dateLisible(aujourdhui())}`;
-    const parties = ['huitres', 'temps', 'chaud', 'refroid', 'nettoyage', 'receptions'].map((k) => [k, EXPORTS[k]()]);
+    const parties = ['huitres', 'temps', 'chaud', 'refroid', 'nettoyage', 'thermos', 'receptions'].map((k) => [k, EXPORTS[k]()]);
     const compte = (ex) => ex.lignes.length;
     const hors = (ex) => ex.lignes.filter((l) => l.horsNorme).length;
-    const [hu, te, ch, re, ne, li] = parties.map(([, ex]) => ex);
+    const [hu, te, ch, re, ne, th, li] = parties.map(([, ex]) => ex);
     const enConservation = hu.lignes.filter((l) => etat(l) === 'garder' || etat(l) === 'cours').length;
     const resume = [
       ['Huîtres et mollusques', `${compte(hu)} lot(s) reçu(s)`, `${enConservation} étiquette(s) en cours ou conservée(s)`],
@@ -175,6 +175,7 @@ $('#exp-rapport').addEventListener('click', async () => {
       ['Températures au chaud (maintien et cuisson)', `${compte(ch)} relevé(s)`, hors(ch) ? `${hors(ch)} trop basse(s), mesure prise notée` : 'Toutes conformes'],
       ['Refroidissement des aliments cuits', `${compte(re)} refroidissement(s)`, hors(re) ? `${hors(re)} hors délai` : 'Tous dans les délais'],
       ['Nettoyage', `${compte(ne)} nettoyage(s) coché(s)`, ''],
+      ['Vérification des thermomètres', `${compte(th)} vérification(s)`, hors(th) ? `${hors(th)} pas juste(s), mesure prise notée` : 'Tous justes'],
       ['Réception de marchandise', `${compte(li)} livraison(s)`, hors(li) ? `${hors(li)} avec problème ou trop chaude(s)` : 'Toutes conformes'],
     ];
     let html = `<section class="couverture">

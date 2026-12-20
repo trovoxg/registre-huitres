@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -82,6 +82,21 @@
   <button id="gerer-appareils" class="ghost centre">Ajouter ou retirer un appareil</button>
   <h2 class="titre-groupe">Derniers relevés</h2>
   <ul id="releves" class="liste-simple"></ul>
+  <h2 class="titre-groupe">Thermomètres</h2>
+  <p class="aide">Une fois par mois : mets le thermomètre dans un verre rempli de glace et d'un peu d'eau froide, attends une minute. Il doit indiquer 0 °C (entre -1 et 1 °C).</p>
+  <div id="thermo-etat" class="carte">
+    <p id="thermo-statut" class="statut"></p>
+    <form id="form-thermo" class="form-cuisson">
+      <label>Thermomètre
+        <input id="th-nom" placeholder="ex. Sonde de la cuisine" autocomplete="off">
+      </label>
+      <div class="saisie">
+        <input id="th-temp" type="number" step="0.1" inputmode="decimal" required placeholder="°C dans la glace" aria-label="Température dans l'eau glacée">
+        <button type="submit" class="primaire">Noter</button>
+      </div>
+    </form>
+  </div>
+  <ul id="liste-thermos" class="liste-simple"></ul>
 </main>
 
 <main id="vue-chaud" hidden>
@@ -542,9 +557,9 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=18"></script>
-<script src="resto.js?v=18"></script>
-<script src="cuisine.js?v=18"></script>
-<script src="extras.js?v=18"></script>
+<script src="app.js?v=19"></script>
+<script src="resto.js?v=19"></script>
+<script src="cuisine.js?v=19"></script>
+<script src="extras.js?v=19"></script>
 </body>
 </html>

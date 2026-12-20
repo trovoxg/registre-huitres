@@ -702,3 +702,5 @@ dialog.plein { background: var(--glace); }
 }
 
 .top-droite { margin-left: auto; }
+
+#thermo-etat .statut { margin-top: 0; }

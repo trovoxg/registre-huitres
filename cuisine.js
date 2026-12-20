@@ -282,6 +282,77 @@ EXPORTS.nettoyage = () => ({
   ],
 });
 
+/* ================= Thermomètres ================= */
+// Test de la glace : 0 °C, on accepte de -1 à 1 °C.
+let thermos = [];
+const thermoJuste = (t) => Math.abs(Number(t.valeur)) <= 1;
+const thermoCeMois = () => thermos.filter((t) => t.date >= aujourdhui().slice(0, 8) + '01');
+
+async function rafraichirThermos() {
+  thermos = (await tousDe('thermos')).sort((a, b) => b.cree - a.cree);
+  const ceMois = thermoCeMois();
+  const statut = $('#thermo-statut');
+  statut.className = 'statut';
+  if (!ceMois.length) {
+    statut.classList.add('rouge');
+    statut.textContent = 'Pas encore vérifié ce mois-ci';
+  } else {
+    const dernier = ceMois[0];
+    statut.textContent = `Vérifié le ${dateLisible(dernier.date)} : ${nombre(dernier.valeur)} °C`;
+    if (!thermoJuste(dernier)) { statut.classList.add('rouge'); statut.textContent += ' (pas juste)'; }
+  }
+  const nom = lire('dernierThermo', '');
+  if (nom && !$('#th-nom').value) $('#th-nom').value = nom;
+
+  const ul = $('#liste-thermos');
+  ul.innerHTML = '';
+  for (const t of thermos.slice(0, 12)) {
+    const li = element('li', 'ligne');
+    const infos = element('div', 'infos');
+    infos.append(element('div', 'titre', `${t.nom} : ${nombre(t.valeur)} °C`), element('div', 'meta', `${dateLisible(t.date)} · ${heureLisible(t.heure)}`));
+    if (!thermoJuste(t)) {
+      infos.appendChild(element('span', 'tag rouge', 'Pas juste'));
+      if (t.mesure) infos.appendChild(element('div', 'meta', 'Mesure prise : ' + t.mesure));
+    }
+    const sup = element('button', 'ghost suppr', '✕');
+    sup.setAttribute('aria-label', 'Supprimer cette vérification');
+    sup.onclick = async () => {
+      if (!confirm(`Supprimer la vérification du ${dateLisible(t.date)} ?`)) return;
+      await effacer('thermos', t.id); rafraichirThermos();
+    };
+    li.append(infos, sup);
+    ul.appendChild(li);
+  }
+  majAujourdhui();
+}
+$('#form-thermo').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const valeur = Number($('#th-temp').value);
+  if (!Number.isFinite(valeur)) return;
+  const nom = $('#th-nom').value.trim() || 'Thermomètre';
+  ecrire('dernierThermo', nom);
+  const t = { id: nouvelId(), nom, valeur, date: aujourdhui(), heure: heureMaintenant(), mesure: '', cree: Date.now() };
+  if (!thermoJuste(t)) t.mesure = prompt(`${nombre(valeur)} °C : le thermomètre n'est pas juste (il devrait indiquer 0 °C).\nQu'as-tu fait ? (ex. réglé à 0, remplacé)`) || '';
+  await sauver('thermos', t);
+  toast(thermoJuste(t) ? 'Thermomètre juste' : 'Noté : thermomètre pas juste');
+  $('#th-temp').value = '';
+  rafraichirThermos();
+});
+
+EXPORTS.thermos = () => ({
+  titre: 'Vérification des thermomètres', fichier: 'thermometres',
+  note: 'Test dans l\'eau glacée, une fois par mois : le thermomètre doit indiquer 0 °C (de -1 à 1 °C).',
+  lignes: dansPeriode(thermos, 'date').map((t) => ({ ...t, horsNorme: !thermoJuste(t) })),
+  colonnes: [
+    ['Date', (t) => t.date, true],
+    ['Heure', (t) => heureLisible(t.heure)],
+    ['Thermomètre', (t) => t.nom],
+    ['Température dans la glace (°C)', (t) => nombre(t.valeur)],
+    ['Juste', (t) => (t.horsNorme ? 'Non' : 'Oui')],
+    ['Mesure prise', (t) => t.mesure],
+  ],
+});
+
 /* ================= Pour l'écran Aujourd'hui ================= */
 // Cartes à ajouter et contrôles du jour pour l'anneau
 function jourCuisine() {
@@ -300,8 +371,9 @@ function jourCuisine() {
     if (autres) morceaux.push(`${autres} de la semaine ou du mois`);
     items.push(['', 'Nettoyage', `À faire : ${morceaux.join(', ')}`, 'nettoyage']);
   }
+  if (!thermoCeMois().length) items.push(['', 'Thermomètre', 'Vérification du mois à faire (eau glacée)', 'temps']);
   const quotidiens = nettoyages().filter((t) => t.freq === 'jour');
   return { items, total: quotidiens.length + appareilsChauds().length, faits: quotidiens.filter((t) => faitPour(t).length).length + appareilsChauds().length - manquants };
 }
 
-async function rafraichirCuisine() { await Promise.all([rafraichirChaud(), rafraichirNettoyage()]); }
+async function rafraichirCuisine() { await Promise.all([rafraichirChaud(), rafraichirNettoyage(), rafraichirThermos()]); }
