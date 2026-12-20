@@ -1,0 +1,304 @@
+'use strict';
+/* Partage en équipe.
+   Chaque téléphone garde tout son registre (ça marche sans réseau). Quand il y a du réseau,
+   il envoie ce qui a changé au serveur de Cuisto et reçoit ce que les autres ont noté.
+   Si deux personnes changent la même chose, la plus récente gagne. */
+
+const API = 'https://cuisto-api.cuisto-api.workers.dev';
+
+function equipe() { try { return JSON.parse(localStorage.getItem('equipe')); } catch { return null; } }
+function garderEquipe(e) { if (e) localStorage.setItem('equipe', JSON.stringify(e)); else localStorage.removeItem('equipe'); }
+function appareil() {
+  let a = localStorage.getItem('appareil');
+  if (!a) { a = nouvelId(); localStorage.setItem('appareil', a); }
+  return a;
+}
+
+/* ---------- Ce qui attend d'être envoyé : { "store/id": moment du changement } ---------- */
+function fileAttente() { try { return JSON.parse(localStorage.getItem('syncFile')) || {}; } catch { return {}; } }
+function garderFile(f) { localStorage.setItem('syncFile', JSON.stringify(f)); }
+
+function syncNoter(store, ids) {
+  if (!equipe()) return;
+  const f = fileAttente(), t = Date.now();
+  for (const id of ids) f[`${store}/${id}`] = t;
+  garderFile(f);
+  planifierSync(1500);
+}
+
+// Qui a noté : ajouté une seule fois, à la création.
+function marquerAuteur(x) {
+  const p = localStorage.getItem('prenom');
+  if (equipe() && p && x && typeof x === 'object' && !x.par) x.par = p;
+}
+
+// Les réglages (appareils, nom du resto, listes...) sont dans localStorage : on les suit aussi.
+const _setItem = Storage.prototype.setItem, _removeItem = Storage.prototype.removeItem;
+Storage.prototype.setItem = function (k, v) {
+  _setItem.call(this, k, v);
+  if (this === localStorage && REGLAGES.includes(k)) syncNoter('reglages', [k]);
+};
+Storage.prototype.removeItem = function (k) {
+  _removeItem.call(this, k);
+  if (this === localStorage && REGLAGES.includes(k)) syncNoter('reglages', [k]);
+};
+
+/* ---------- Lecture et écriture directes (sans repasser par la file) ---------- */
+function lireBrut(store, id) {
+  return new Promise((ok, ko) => {
+    const r = db.transaction(store, 'readonly').objectStore(store).get(id);
+    r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+  });
+}
+function ecrireBrut(store, x, id) {
+  return new Promise((ok, ko) => {
+    const t = db.transaction(store, 'readwrite');
+    if (x) t.objectStore(store).put(x); else t.objectStore(store).delete(id);
+    t.oncomplete = ok; t.onerror = () => ko(t.error);
+  });
+}
+
+async function preparer(cle) {
+  const i = cle.indexOf('/');
+  const s = cle.slice(0, i), id = cle.slice(i + 1);
+  if (s === 'reglages') {
+    const v = localStorage.getItem(id);
+    return { s, id, d: v == null ? null : { v } };
+  }
+  if (!STORES.includes(s)) return null;
+  const x = await lireBrut(s, id);
+  if (!x) return { s, id, d: null };
+  return { s, id, d: x.photo instanceof Blob ? { ...x, photo: await enTexte(x.photo) } : x };
+}
+
+async function appliquer(changements, f) {
+  let n = 0;
+  for (const c of changements) {
+    const cle = `${c.s}/${c.id}`;
+    if (f[cle] && f[cle] > c.t) continue;   // on a plus récent ici, pas encore envoyé
+    if (c.s === 'reglages') {
+      if (!REGLAGES.includes(c.id)) continue;
+      if (c.d) _setItem.call(localStorage, c.id, c.d.v); else _removeItem.call(localStorage, c.id);
+    } else {
+      if (!STORES.includes(c.s)) continue;
+      const x = c.d;
+      if (x && typeof x.photo === 'string' && x.photo.startsWith('data:')) x.photo = await (await fetch(x.photo)).blob();
+      await ecrireBrut(c.s, x, c.id);
+    }
+    n++;
+  }
+  return n;
+}
+
+/* ---------- Échange avec le serveur ---------- */
+let syncEnCours = false, syncEncore = false, minuterieSync, horsLigne = false;
+
+function planifierSync(delai = 0) {
+  clearTimeout(minuterieSync);
+  minuterieSync = setTimeout(synchroniser, delai);
+}
+
+async function appel(chemin, corps, info = equipe()) {
+  const r = await fetch(API + chemin, {
+    method: corps === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', ...(info ? { Authorization: `Bearer ${info.cuisine}.${info.cle}` } : {}) },
+    body: corps === undefined ? undefined : JSON.stringify(corps),
+  });
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(json.erreur || 'serveur'); e.statut = r.status; throw e; }
+  return json;
+}
+
+async function synchroniser() {
+  if (!equipe() || !db) return;
+  if (syncEnCours) { syncEncore = true; return; }
+  syncEnCours = true;
+  let recus = 0;
+  try {
+    for (let tour = 0; tour < 200; tour++) {
+      const info = equipe();
+      if (!info) break;
+      const f = fileAttente();
+      // On envoie par paquets (les photos sont lourdes).
+      const envoi = [], taille = { n: 0 };
+      for (const cle of Object.keys(f)) {
+        if (envoi.length >= 25 || taille.n > 3_000_000) break;
+        const c = await preparer(cle);
+        if (!c) { delete f[cle]; continue; }
+        c.t = f[cle];
+        taille.n += c.d ? JSON.stringify(c.d).length : 20;
+        envoi.push(c);
+      }
+      const nom = localStorage.getItem('nomResto') || '';
+      const rep = await appel('/sync', {
+        appareil: appareil(),
+        curseur: JSON.parse(localStorage.getItem('syncCurseur') || '{"rev":0,"k":""}'),
+        changements: envoi,
+        ...(nom && nom !== info.nom ? { nom } : {}),
+      });
+      // Retirer de la file ce qui est parti (sauf si ça a rechangé entre-temps).
+      const apres = fileAttente();
+      for (const c of envoi) if (apres[`${c.s}/${c.id}`] === c.t) delete apres[`${c.s}/${c.id}`];
+      garderFile(apres);
+      recus += await appliquer(rep.changements, apres);
+      localStorage.setItem('syncCurseur', JSON.stringify(rep.curseur));
+      if (rep.nom !== info.nom) garderEquipe({ ...info, nom: rep.nom });
+      horsLigne = false;
+      localStorage.setItem('syncDerniere', String(Date.now()));
+      if (!rep.plus && !Object.keys(apres).length) break;
+    }
+  } catch (e) {
+    if (e.statut === 401) {
+      quitterEquipe();
+      alert("Ce téléphone n'a plus accès au registre de l'équipe (l'accès a été coupé). Ce qui est déjà dedans reste. Demande une nouvelle invitation.");
+    } else horsLigne = true;
+  } finally {
+    syncEnCours = false;
+    majEquipe();
+    if (recus) { await rafraichirTout(); if (typeof majMarque === 'function') majMarque(); }
+    if (syncEncore) { syncEncore = false; planifierSync(500); }
+  }
+}
+
+function toutMettreEnFile() {
+  // Au départ, tout ce qui est déjà dans ce téléphone part dans le registre de l'équipe.
+  return (async () => {
+    const f = fileAttente(), t = Date.now();
+    for (const s of STORES) for (const x of await tx('readonly', (st) => st.getAll(), s)) f[`${s}/${x.id}`] = f[`${s}/${x.id}`] || t;
+    for (const k of REGLAGES) if (localStorage.getItem(k) != null) f[`reglages/${k}`] = f[`reglages/${k}`] || t;
+    garderFile(f);
+  })();
+}
+
+function quitterEquipe() {
+  garderEquipe(null);
+  for (const k of ['syncFile', 'syncCurseur', 'syncDerniere']) _removeItem.call(localStorage, k);
+  majEquipe();
+}
+
+/* ---------- Écrans ---------- */
+function heureSync(ms) {
+  const d = new Date(ms);
+  return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function majEquipe() {
+  const info = equipe();
+  $('#equipe-off').hidden = !!info;
+  $('#equipe-on').hidden = !info;
+  $('#txt-sauvegarde').textContent = info
+    ? "Le registre est gardé dans ce téléphone et sur le serveur de Cuisto, pour toute l'équipe. Tu peux quand même faire une copie (photos comprises)."
+    : "Tout est gardé seulement dans ce téléphone. Fais une copie de temps en temps (photos comprises). Sur iPhone, choisis « Enregistrer dans Fichiers » (iCloud Drive) ou envoie-la-toi par courriel. L'écran Aujourd'hui te le rappelle.";
+  if (!info) return;
+  const prenom = localStorage.getItem('prenom');
+  const derniere = Number(localStorage.getItem('syncDerniere'));
+  const attente = Object.keys(fileAttente()).length;
+  let etat = `Registre partagé : ${info.nom || 'ton équipe'}.`;
+  if (prenom) etat += ` Tu es ${prenom}.`;
+  if (horsLigne) etat += ` Pas de réseau pour l'instant : ${attente ? `${attente} changement(s) partiront` : 'ça se mettra à jour'} tout seul.`;
+  else if (attente) etat += ' Envoi en cours…';
+  else if (derniere) etat += ` À jour à ${heureSync(derniere)}.`;
+  $('#eq-etat').textContent = etat;
+}
+
+async function inviter() {
+  const info = equipe();
+  if (!info) return;
+  const lien = `${location.origin}${location.pathname}#rejoindre=${info.cuisine}.${info.cle}`;
+  const texte = `Rejoins le registre de ${info.nom || 'la cuisine'} sur Cuisto. Ouvre ce lien sur ton téléphone :`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Cuisto', text: texte, url: lien }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(`${texte} ${lien}`); toast("Lien d'invitation copié"); }
+  catch { prompt("Copie ce lien et envoie-le à ton équipe :", lien); }
+}
+
+let actionEquipe = null;   // { type: 'creer' } ou { type: 'rejoindre', cuisine, cle, nom }
+function ouvrirEquipe(action) {
+  actionEquipe = action;
+  const rejoindre = action.type === 'rejoindre';
+  $('#eq-titre').textContent = rejoindre ? `Rejoindre ${action.nom || "l'équipe"}` : 'Partager avec mon équipe';
+  $('#eq-texte').textContent = rejoindre
+    ? "Tu vas voir et remplir le même registre que le reste de l'équipe. Ce qui est déjà dans ce téléphone sera ajouté au registre de l'équipe."
+    : "Le registre de ce téléphone sera partagé. Ensuite, tu envoies un lien d'invitation à chaque personne de ton équipe.";
+  $('#eq-ok').textContent = rejoindre ? 'Rejoindre' : 'Continuer';
+  $('#eq-prenom').value = localStorage.getItem('prenom') || '';
+  $('#dlg-equipe').showModal();
+}
+
+$('#form-equipe').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const prenom = $('#eq-prenom').value.trim();
+  if (!prenom || !actionEquipe) return;
+  const bouton = $('#eq-ok');
+  bouton.disabled = true;
+  try {
+    let info;
+    if (actionEquipe.type === 'creer') {
+      const r = await appel('/cuisine', { nom: localStorage.getItem('nomResto') || '' }, null);
+      info = { cuisine: r.cuisine, cle: r.cle, nom: r.nom };
+    } else {
+      info = { cuisine: actionEquipe.cuisine, cle: actionEquipe.cle, nom: actionEquipe.nom };
+    }
+    _setItem.call(localStorage, 'prenom', prenom);
+    for (const k of ['syncFile', 'syncCurseur', 'syncDerniere']) _removeItem.call(localStorage, k);
+    garderEquipe(info);
+    await toutMettreEnFile();
+    $('#dlg-equipe').close();
+    majEquipe();
+    toast(actionEquipe.type === 'creer' ? 'Registre partagé' : `Bienvenue dans l'équipe, ${prenom}`);
+    const creer = actionEquipe.type === 'creer';
+    actionEquipe = null;
+    await synchroniser();
+    if (creer) inviter();
+  } catch {
+    alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie.");
+  } finally {
+    bouton.disabled = false;
+  }
+});
+
+$('#eq-creer').addEventListener('click', () => { $('#dlg-menu').close(); ouvrirEquipe({ type: 'creer' }); });
+$('#eq-inviter').addEventListener('click', inviter);
+$('#eq-couper').addEventListener('click', async () => {
+  if (!confirm("Les autres téléphones n'auront plus accès au registre de l'équipe. Il faudra les inviter de nouveau. Continuer ?")) return;
+  try {
+    const r = await appel('/cuisine/cle', {});
+    garderEquipe({ ...equipe(), cle: r.cle });
+    toast('Accès coupé pour les autres téléphones');
+  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
+});
+$('#eq-quitter').addEventListener('click', () => {
+  if (!confirm("Ce téléphone ne recevra plus ce que l'équipe note. Ce qui est déjà dedans reste. Continuer ?")) return;
+  quitterEquipe();
+  toast("Ce téléphone ne fait plus partie de l'équipe");
+});
+$('#btn-menu').addEventListener('click', majEquipe);
+
+// Arrivée par un lien d'invitation : .../#rejoindre=CUISINE.CLE
+async function verifierInvitation() {
+  const m = location.hash.match(/^#rejoindre=([\w-]+)\.([\w-]+)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  const [, cuisine, cle] = m;
+  const actuelle = equipe();
+  if (actuelle && actuelle.cuisine === cuisine) { garderEquipe({ ...actuelle, cle }); planifierSync(); toast('Déjà dans cette équipe'); return; }
+  try {
+    const r = await appel('/cuisine', undefined, { cuisine, cle });
+    if (actuelle && !confirm(`Ce téléphone fait déjà partie de l'équipe ${actuelle.nom || ''}. La quitter pour rejoindre ${r.nom || 'cette équipe'} ?`)) return;
+    ouvrirEquipe({ type: 'rejoindre', cuisine, cle, nom: r.nom });
+  } catch (e) {
+    alert(e.statut === 401
+      ? "Cette invitation ne marche plus. Demande un nouveau lien à la personne qui t'a invité."
+      : "Il faut Internet pour rejoindre l'équipe. Réessaie le lien quand tu as du réseau.");
+  }
+}
+
+function demarrerSync() {
+  majEquipe();
+  verifierInvitation();
+  planifierSync();
+  setInterval(() => { if (document.visibilityState === 'visible') synchroniser(); }, 60_000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') planifierSync(); });
+  window.addEventListener('online', () => planifierSync());
+  window.addEventListener('hashchange', verifierInvitation);
+}

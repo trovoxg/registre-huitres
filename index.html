@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -528,8 +528,22 @@
     </div>
   </div>
   <hr>
+  <h3>Équipe</h3>
+  <div id="equipe-off">
+    <p class="aide">Pour l'instant, le registre est seulement dans ce téléphone. Partage-le avec ton équipe : chaque personne note sur son téléphone, et tout le monde voit le même registre.</p>
+    <div class="boutons col"><button id="eq-creer" class="primaire">Partager avec mon équipe</button></div>
+  </div>
+  <div id="equipe-on" hidden>
+    <p class="aide" id="eq-etat"></p>
+    <div class="boutons col">
+      <button id="eq-inviter" class="primaire">Inviter quelqu'un</button>
+      <button id="eq-couper">Couper l'accès des autres téléphones</button>
+      <button id="eq-quitter" class="ghost">Quitter l'équipe sur ce téléphone</button>
+    </div>
+  </div>
+  <hr>
   <h3>Sauvegarde</h3>
-  <p class="aide">Tout est gardé seulement dans ce téléphone. Fais une copie de temps en temps (photos comprises). Sur iPhone, choisis « Enregistrer dans Fichiers » (iCloud Drive) ou envoie-la-toi par courriel. L'écran Aujourd'hui te le rappelle.</p>
+  <p class="aide" id="txt-sauvegarde">Tout est gardé seulement dans ce téléphone. Fais une copie de temps en temps (photos comprises). Sur iPhone, choisis « Enregistrer dans Fichiers » (iCloud Drive) ou envoie-la-toi par courriel. L'écran Aujourd'hui te le rappelle.</p>
   <p class="aide" id="etat-copie"></p>
   <div class="boutons col">
     <button id="sauver">Faire une copie de sauvegarde</button>
@@ -539,6 +553,21 @@
   </div>
   <p class="aide petit-texte" id="note-huitres">Règle suivie : garder chaque étiquette 90 jours après le jour où le contenant est vidé. <a href="#" id="lien-regles">D'où vient cette règle ?</a></p>
   <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
+</dialog>
+
+<dialog id="dlg-equipe" class="petit-dlg">
+  <h2 id="eq-titre">Partager avec mon équipe</h2>
+  <p class="aide" id="eq-texte"></p>
+  <form id="form-equipe">
+    <label>Ton prénom
+      <input id="eq-prenom" autocomplete="given-name" maxlength="30" required>
+    </label>
+    <p class="aide petit-texte">Il apparaît à côté de ce que tu notes, pour savoir qui a fait quoi.</p>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <button type="submit" class="primaire" id="eq-ok">Continuer</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog id="dlg-regles" class="petit-dlg">
@@ -557,9 +586,10 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=20"></script>
-<script src="resto.js?v=20"></script>
-<script src="cuisine.js?v=20"></script>
-<script src="extras.js?v=20"></script>
+<script src="app.js?v=21"></script>
+<script src="resto.js?v=21"></script>
+<script src="cuisine.js?v=21"></script>
+<script src="extras.js?v=21"></script>
+<script src="sync.js?v=21"></script>
 </body>
 </html>

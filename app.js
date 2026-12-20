@@ -43,10 +43,18 @@ function tx(mode, fn, nomStore = 'lots') {
   return new Promise((ok, ko) => {
     const t = db.transaction(nomStore, mode);
     const store = t.objectStore(nomStore);
+    // En écriture, on note ce qui change pour l'envoyer à l'équipe (sync.js).
+    const changes = [];
+    const s = mode !== 'readwrite' ? store : new Proxy(store, { get(o, p) {
+      if (p === 'put') return (x) => { if (typeof marquerAuteur === 'function') marquerAuteur(x); changes.push(x.id); return o.put(x); };
+      if (p === 'delete') return (id) => { changes.push(id); return o.delete(id); };
+      const v = o[p];
+      return typeof v === 'function' ? v.bind(o) : v;
+    } });
     let res;
-    const req = fn(store);
+    const req = fn(s);
     if (req) req.onsuccess = () => { res = req.result; };
-    t.oncomplete = () => ok(res);
+    t.oncomplete = () => { if (changes.length && typeof syncNoter === 'function') syncNoter(nomStore, changes); ok(res); };
     t.onerror = () => ko(t.error);
   });
 }
@@ -577,6 +585,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   await rafraichirTout();
   changerSection('aujourdhui');   // on ouvre toujours sur ce qui reste à faire aujourd'hui
+  if (typeof demarrerSync === 'function') demarrerSync();   // sync.js
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 });
 
