@@ -27,10 +27,10 @@ function dateLisible(iso) {
 
 /* ---------- Base locale ---------- */
 let db;
-const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas', 'chaud', 'nettoyage', 'thermos'];
+const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas', 'chaud', 'nettoyage', 'thermos', 'plats', 'inspections'];
 function ouvrirBase() {
   return new Promise((ok, ko) => {
-    const r = indexedDB.open('registre-huitres', 6);
+    const r = indexedDB.open('registre-huitres', 7);
     r.onupgradeneeded = () => {
       const base = r.result;
       for (const nom of STORES) if (!base.objectStoreNames.contains(nom)) base.createObjectStore(nom, { keyPath: 'id' });
@@ -576,6 +576,7 @@ async function rafraichirTout() {
   await compterTout();
   await rafraichirResto();   // resto.js
   if (typeof rafraichirCuisine === 'function') await rafraichirCuisine();   // cuisine.js
+  if (typeof rafraichirOptions === 'function') await rafraichirOptions();   // options.js
   majAujourdhui();           // resto.js
 }
 
@@ -600,6 +601,8 @@ const SECTIONS = {
   chaud: { vue: '#vue-chaud', onglet: 'froid', titre: 'Au chaud' },
   refroid: { vue: '#vue-refroid', onglet: 'froid', titre: 'Refroidissement' },
   prepas: { vue: '#vue-prepas', onglet: 'prepas', titre: 'Préparations' },
+  plats: { vue: '#vue-plats', onglet: 'prepas', titre: 'Allergènes' },
+  inspection: { vue: '#vue-inspection', onglet: 'aujourdhui', titre: 'Inspection maison' },
   commandes: { vue: '#vue-commandes', onglet: 'commandes', titre: 'Commandes' },
   receptions: { vue: '#vue-receptions', onglet: 'plus', titre: 'Livraisons' },
   pertes: { vue: '#vue-pertes', onglet: 'plus', titre: 'Pertes' },

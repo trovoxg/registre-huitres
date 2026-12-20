@@ -399,6 +399,7 @@ function jourCuisine() {
     items.push(['', 'Nettoyage', `À faire : ${morceaux.join(', ')}`, 'nettoyage']);
   }
   if (!thermoCeMois().length) items.push(['', 'Thermomètre', 'Vérification du mois à faire (eau glacée)', 'temps']);
+  if (typeof jourOptions === 'function') items.push(...jourOptions());   // options.js
   const quotidiens = nettoyages().filter((t) => t.freq === 'jour');
   return { items, total: quotidiens.length + appareilsChauds().length, faits: quotidiens.filter((t) => faitPour(t).length).length + appareilsChauds().length - manquants };
 }

@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -59,7 +59,7 @@
 </main>
 
 <main id="vue-aujourdhui" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
   <div id="a-faire" class="cartes-jour"></div>
   <h2 class="titre-groupe">Tâches <span id="n-taches" class="compte"></span></h2>
   <form id="form-tache" class="ajout-tache">
@@ -125,7 +125,7 @@
 </main>
 
 <main id="vue-nettoyage" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
   <p class="aide">Coche chaque nettoyage quand il est fait. L'app note le jour et l'heure pour l'inspecteur.</p>
   <div id="groupes-nettoyage"></div>
   <p id="nettoyage-vide" class="vide" hidden>La liste est vide. Ajoute ce qu'il faut nettoyer et à quelle fréquence.</p>
@@ -165,9 +165,37 @@
 </main>
 
 <main id="vue-prepas" hidden>
+  <nav class="onglets sous-onglets"><button data-aller="prepas">Préparations</button><button data-aller="plats">Allergènes</button></nav>
   <button id="btn-prepa" class="primaire large">+ Nouvelle préparation</button>
   <div id="prepas-groupes"></div>
   <p id="prepas-vide" class="vide" hidden>Note chaque préparation gardée au frigo (sauce, vinaigrette, coupe de légumes…). L'app montre ce qui arrive à sa date limite.</p>
+</main>
+
+<main id="vue-plats" hidden>
+  <nav class="onglets sous-onglets"><button data-aller="prepas">Préparations</button><button data-aller="plats">Allergènes</button></nav>
+  <p class="aide">Note les allergènes de chaque plat (les 12 à déclarer selon Santé Canada). Imprime le tableau, ou affiche le code QR pour que les clients le consultent.</p>
+  <button id="btn-plat" class="primaire large">+ Ajouter un plat</button>
+  <div id="qr-plats" class="carte qr-carte" hidden>
+    <img id="qr-img" alt="Code QR de la page des allergènes" width="132" height="132">
+    <div>
+      <b>Code QR pour les clients</b>
+      <p class="aide">Les clients le scannent pour voir les allergènes de chaque plat, toujours à jour.</p>
+      <div class="boutons"><button id="qr-imprimer" class="primaire petit">Imprimer l'affiche</button><a id="qr-lien" class="bouton petit" target="_blank" rel="noopener">Voir la page</a></div>
+    </div>
+  </div>
+  <p id="qr-sans-equipe" class="aide petit-texte">Pour avoir un code QR, partage d'abord le registre : bouton Exporter, puis Équipe. Ça marche même si tu travailles seul.</p>
+  <ul id="liste-plats" class="liste-simple"></ul>
+  <p id="plats-vide" class="vide" hidden>Aucun plat pour le moment. Ajoute tes plats et coche ce qu'ils contiennent.</p>
+</main>
+
+<main id="vue-inspection" hidden>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
+  <p class="aide">Une fois par mois, fais le tour de la cuisine comme le ferait un inspecteur. Pour chaque point non conforme, note la correction à faire.</p>
+  <div id="insp-etat" class="carte"><p id="insp-statut" class="statut"></p><button id="insp-commencer" class="primaire">Commencer l'inspection du mois</button></div>
+  <div id="insp-form" hidden></div>
+  <div id="insp-fin" class="boutons col" hidden><button id="insp-terminer" class="primaire">Terminer l'inspection</button><button id="insp-annuler" class="ghost">Abandonner cette inspection</button></div>
+  <h2 class="titre-groupe">Inspections passées</h2>
+  <ul id="insp-historique" class="liste-simple"></ul>
 </main>
 
 <datalist id="liste-tous-fournisseurs"></datalist>
@@ -571,6 +599,24 @@
   <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
 </dialog>
 
+<dialog id="dlg-plat" class="petit-dlg">
+  <h2 id="plat-titre">Nouveau plat</h2>
+  <form id="form-plat">
+    <label>Nom du plat
+      <input id="pl-nom" required maxlength="80" autocomplete="off" placeholder="ex. Tartare de saumon">
+    </label>
+    <p class="etiquette-champ">Contient</p>
+    <div id="pl-allergenes" class="puces"></div>
+    <label>Note (facultatif)
+      <input id="pl-note" maxlength="140" autocomplete="off" placeholder="ex. peut contenir des traces de noix">
+    </label>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <button type="submit" class="primaire">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlg-capteur" class="petit-dlg">
   <h2 id="cap-titre">Capteur</h2>
   <p class="aide">Un capteur sans fil dans l'appareil note la température tout seul : une ligne au registre toutes les 4 heures, et tout de suite si c'est trop chaud deux mesures de suite.</p>
@@ -623,10 +669,11 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=24"></script>
-<script src="resto.js?v=24"></script>
-<script src="cuisine.js?v=24"></script>
-<script src="extras.js?v=24"></script>
-<script src="sync.js?v=24"></script>
+<script src="app.js?v=25"></script>
+<script src="resto.js?v=25"></script>
+<script src="cuisine.js?v=25"></script>
+<script src="extras.js?v=25"></script>
+<script src="options.js?v=25"></script>
+<script src="sync.js?v=25"></script>
 </body>
 </html>

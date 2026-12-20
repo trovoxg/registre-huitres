@@ -691,6 +691,12 @@ dialog.plein { background: var(--glace); }
   #impression tr { break-inside: avoid; }
   #impression tr.hors td { background: #fbe3e3; }
   #impression .saut { break-before: page; }
+  #impression .affiche { text-align: center; padding-top: 40pt; }
+  #impression .affiche h1 { font-size: 48pt; margin: 10pt 0; }
+  #impression .affiche p { font-size: 16pt; }
+  #impression .affiche .affiche-nom { font-size: 20pt; font-weight: 700; }
+  #impression .affiche img { width: 300px; height: 300px; object-fit: contain; margin: 24pt auto; display: block; }
+  #impression .affiche .affiche-petit { font-size: 12pt; color: #444; }
   #impression .couverture { padding-top: 30mm; }
   #impression .couverture h1 { font-size: 30pt; font-weight: 800; font-variation-settings: "wdth" 120; margin: 4pt 0 10pt; }
   #impression .rapport-marque { font-size: 11pt; color: #456; margin: 0; }
@@ -706,3 +712,20 @@ dialog.plein { background: var(--glace); }
 #thermo-etat .statut { margin-top: 0; }
 
 .sections button[hidden] { display: none; }
+
+/* ---------- Allergènes et inspection ---------- */
+.etiquette-champ { font-weight: 600; font-size: .92rem; margin: 4px 0 10px; }
+#pl-allergenes { margin: 0 0 14px; }
+.qr-carte { display: flex; gap: 16px; align-items: center; margin-top: 14px; }
+.qr-carte img { flex: none; border-radius: 10px; background: #fff; }
+.qr-carte .boutons { margin-top: 8px; flex-wrap: wrap; }
+.allergenes-ligne { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.insp-groupe { margin: 18px 0 8px; font-size: 1rem; }
+.insp-point { padding: 12px 14px; margin-bottom: 8px; }
+.insp-point > p { margin: 0 0 8px; font-weight: 500; }
+.insp-point .puces { margin: 0; }
+.insp-point.non { box-shadow: inset 3px 0 0 var(--rouge, #c2412d); }
+.insp-point textarea { width: 100%; margin-top: 8px; min-height: 64px; font: inherit; }
+.insp-point img { display: block; max-width: 160px; border-radius: 8px; margin-top: 8px; }
+@media (max-width: 380px) { .qr-carte { flex-direction: column; align-items: flex-start; } }
+.qr-carte a.bouton { text-decoration: none; display: inline-flex; align-items: center; }
