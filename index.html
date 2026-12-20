@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -555,6 +555,27 @@
   <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
 </dialog>
 
+<dialog id="dlg-capteur" class="petit-dlg">
+  <h2 id="cap-titre">Capteur</h2>
+  <p class="aide">Un capteur sans fil dans l'appareil note la température tout seul : une ligne au registre toutes les 4 heures, et tout de suite si c'est trop chaud deux mesures de suite.</p>
+  <p class="aide" id="cap-sans-equipe">Pour brancher un capteur, partage d'abord le registre : bouton Exporter, puis Équipe. Ça marche même si tu travailles seul.</p>
+  <div id="cap-avec">
+    <p class="aide" id="cap-etat"></p>
+    <div class="boutons col" id="cap-creer"><button id="cap-brancher" class="primaire">Créer l'adresse du capteur</button></div>
+    <div id="cap-adresse" hidden>
+      <label>Adresse à mettre dans l'app du capteur (envoi web ou « webhook »)
+        <input id="cap-url" readonly>
+      </label>
+      <div class="boutons col">
+        <button id="cap-copier" class="primaire">Copier l'adresse</button>
+        <button id="cap-retirer">Retirer le capteur</button>
+      </div>
+      <p class="aide petit-texte">Le capteur envoie la température en °C (champ c, temp ou temperature) ou en °F (champ f ou TempF). Garde cette adresse pour toi : elle permet d'écrire dans ton registre.</p>
+    </div>
+  </div>
+  <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
+</dialog>
+
 <dialog id="dlg-equipe" class="petit-dlg">
   <h2 id="eq-titre">Partager avec mon équipe</h2>
   <p class="aide" id="eq-texte"></p>
@@ -586,10 +607,10 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=21"></script>
-<script src="resto.js?v=21"></script>
-<script src="cuisine.js?v=21"></script>
-<script src="extras.js?v=21"></script>
-<script src="sync.js?v=21"></script>
+<script src="app.js?v=22"></script>
+<script src="resto.js?v=22"></script>
+<script src="cuisine.js?v=22"></script>
+<script src="extras.js?v=22"></script>
+<script src="sync.js?v=22"></script>
 </body>
 </html>

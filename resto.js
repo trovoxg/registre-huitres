@@ -58,6 +58,14 @@ async function rafraichirTemps() {
       if (duJour.some((r) => tropChaud(r.type, r.valeur))) statut.classList.add('rouge');
       if (duJour.length < 2) statut.textContent += ' · 1 relevé sur 2';
     }
+    const cap = typeof capteurs === 'object' && capteurs[ap.id];   // sync.js
+    let ligneCapteur = '';
+    if (cap) {
+      const vieux = !cap.t || Date.now() - cap.t > 2 * 3600_000;
+      const p = element('p', 'statut' + (vieux || tropChaud(ap.type, cap.derniere) ? ' rouge' : ''),
+        cap.t ? `Capteur : ${nombre(cap.derniere)} °C (${vieux ? 'pas de nouvelles depuis ' : ''}${heureSync(cap.t)})` : 'Capteur branché : en attente de la première mesure');
+      ligneCapteur = p;
+    }
     const form = element('form', 'saisie');
     const champ = element('input');
     champ.type = 'number'; champ.step = '0.1'; champ.required = true; champ.placeholder = '°C';
@@ -77,7 +85,7 @@ async function rafraichirTemps() {
       rafraichirTemps();
     });
     const historique = releves.filter((r) => r.appareilId === ap.id);   // du plus récent au plus ancien
-    carte.append(tete, statut, jaugeTemp(ap.type, historique[0]?.valeur), etincelle(ap.type, historique.slice(0, 14).reverse()), form);
+    carte.append(tete, statut, ligneCapteur, jaugeTemp(ap.type, historique[0]?.valeur), etincelle(ap.type, historique.slice(0, 14).reverse()), form);
     zone.appendChild(carte);
   }
   compte('temps', manquants);
@@ -121,6 +129,11 @@ function afficherAppareils() {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
     infos.append(element('div', 'titre', ap.nom), element('div', 'meta', `${NOM_TYPE[ap.type]} · max ${SEUILS[ap.type]} °C`));
+    if (typeof ouvrirCapteur === 'function') {   // sync.js
+      const b = element('button', 'lien', capteurs[ap.id] ? 'Capteur branché' : 'Brancher un capteur');
+      b.onclick = () => ouvrirCapteur(ap);
+      infos.appendChild(b);
+    }
     const sup = element('button', 'ghost suppr', '✕');
     sup.setAttribute('aria-label', 'Retirer ' + ap.nom);
     sup.onclick = () => {

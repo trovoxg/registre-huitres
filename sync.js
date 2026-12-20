@@ -157,6 +157,7 @@ async function synchroniser() {
     majEquipe();
     if (recus) { await rafraichirTout(); if (typeof majMarque === 'function') majMarque(); }
     if (syncEncore) { syncEncore = false; planifierSync(500); }
+    else chargerCapteurs();
   }
 }
 
@@ -302,3 +303,55 @@ function demarrerSync() {
   window.addEventListener('online', () => planifierSync());
   window.addEventListener('hashchange', verifierInvitation);
 }
+
+/* ---------- Capteurs de température ---------- */
+let capteurs = {};   // appareilId -> { url, derniere, t }
+async function chargerCapteurs() {
+  if (!equipe()) { capteurs = {}; return; }
+  try {
+    const r = await appel('/capteurs');
+    const avant = JSON.stringify(capteurs);
+    capteurs = Object.fromEntries(r.capteurs.map((c) => [c.appareilId, c]));
+    if (JSON.stringify(capteurs) !== avant) rafraichirTemps();
+  } catch { /* sans réseau : on garde ce qu'on a */ }
+}
+
+let appareilCapteur = null;
+function majCapteur() {
+  const ap = appareilCapteur, info = equipe(), cap = ap && capteurs[ap.id];
+  $('#cap-titre').textContent = ap ? `Capteur : ${ap.nom}` : 'Capteur';
+  $('#cap-sans-equipe').hidden = !!info;
+  $('#cap-avec').hidden = !info;
+  $('#cap-creer').hidden = !!cap;
+  $('#cap-adresse').hidden = !cap;
+  $('#cap-url').value = cap ? cap.url : '';
+  $('#cap-etat').textContent = !cap ? '' : cap.t
+    ? `Dernière mesure : ${nombre(cap.derniere)} °C à ${heureSync(cap.t)}.`
+    : "Pas encore de mesure reçue. Mets l'adresse dans l'app du capteur.";
+}
+function ouvrirCapteur(ap) {
+  appareilCapteur = ap;
+  majCapteur();
+  if (!$('#dlg-capteur').open) $('#dlg-capteur').showModal();
+}
+$('#cap-brancher').addEventListener('click', async () => {
+  const ap = appareilCapteur;
+  try {
+    const r = await appel('/capteurs', { appareilId: ap.id, nom: ap.nom, type: ap.type });
+    capteurs[ap.id] = { appareilId: ap.id, url: r.url, derniere: null, t: null };
+    majCapteur(); afficherAppareils(); rafraichirTemps();
+  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
+});
+$('#cap-copier').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#cap-url').value); toast('Adresse copiée'); }
+  catch { $('#cap-url').select(); }
+});
+$('#cap-retirer').addEventListener('click', async () => {
+  const ap = appareilCapteur;
+  if (!confirm(`Retirer le capteur de « ${ap.nom} » ? Ses mesures déjà notées restent au registre.`)) return;
+  try {
+    await appel('/capteurs/retirer', { appareilId: ap.id });
+    delete capteurs[ap.id];
+    majCapteur(); afficherAppareils(); rafraichirTemps();
+  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
+});
