@@ -1,6 +1,6 @@
 {
-  "name": "Registre du restaurant",
-  "short_name": "Registre",
+  "name": "Cuisto",
+  "short_name": "Cuisto",
   "lang": "fr-CA",
   "start_url": "./",
   "scope": "./",

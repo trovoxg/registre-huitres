@@ -144,7 +144,7 @@ $('#nom-resto').addEventListener('input', () => {
   localStorage.setItem('nomResto', $('#nom-resto').value.trim());
   majMarque();
 });
-function majMarque() { $('.marque').textContent = localStorage.getItem('nomResto') || 'Registre'; }
+function majMarque() { $('.marque').textContent = localStorage.getItem('nomResto') || 'Cuisto'; }
 majMarque();
 
 async function tableauHTML(ex) {
@@ -179,7 +179,7 @@ $('#exp-rapport').addEventListener('click', async () => {
       ['Réception de marchandise', `${compte(li)} livraison(s)`, hors(li) ? `${hors(li)} avec problème ou trop chaude(s)` : 'Toutes conformes'],
     ];
     let html = `<section class="couverture">
-      <p class="rapport-marque">Registre de salubrité</p>
+      <p class="rapport-marque">Cuisto · Registre de salubrité</p>
       <h1>${echap(nom || 'Rapport de salubrité')}</h1>
       <p class="rapport-periode">${echap(periode)}</p>
       <p>Imprimé le ${dateLisible(aujourdhui())}</p>

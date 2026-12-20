@@ -1,5 +1,5 @@
 'use strict';
-/* Registre des huîtres : tout est gardé dans le téléphone (IndexedDB). */
+/* Cuisto (registre de salubrité) : tout est gardé dans le téléphone (IndexedDB). */
 
 const GARDER_JOURS = 90;
 const $ = (s) => document.querySelector(s);
@@ -498,9 +498,9 @@ async function faireCopie() {
     for (const x of tout) contenu.stores[nom].push(x.photo ? { ...x, photo: await enTexte(x.photo) } : x);
   }
   for (const cle of REGLAGES) contenu.reglages[cle] = localStorage.getItem(cle);
-  const fichier = new File([JSON.stringify(contenu)], `sauvegarde-registre-${aujourdhui()}.json`, { type: 'application/json' });
+  const fichier = new File([JSON.stringify(contenu)], `sauvegarde-cuisto-${aujourdhui()}.json`, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-    try { await navigator.share({ files: [fichier], title: 'Sauvegarde du registre' }); copieFaite(); toast('Copie faite'); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [fichier], title: 'Sauvegarde Cuisto' }); copieFaite(); toast('Copie faite'); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   telecharger(fichier.name, fichier);
   copieFaite();
@@ -532,7 +532,7 @@ $('#restaurer').addEventListener('change', async (e) => {
     await rafraichirTout();
     copieFaite();   // ce qui vient d'être récupéré est déjà dans une copie
   } catch {
-    alert("Ce fichier n'est pas une copie du registre.");
+    alert("Ce fichier n'est pas une copie de Cuisto.");
   }
 });
 
