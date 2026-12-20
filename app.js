@@ -466,7 +466,7 @@ function echap(s) {
 
 /* ---------- Sauvegarde / récupération ---------- */
 const enTexte = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-const REGLAGES = ['typeEtab', 'appareils', 'contacts', 'dureesPrepas', 'nomResto', 'appareilsChauds', 'nettoyages', 'dernierThermo'];
+const REGLAGES = ['typeEtab', 'appareils', 'contacts', 'dureesPrepas', 'nomResto', 'appareilsChauds', 'nettoyages', 'dernierThermo', 'rappelsVus'];
 
 // Suivi des copies : date de la dernière copie et nombre d'éléments à ce moment-là
 const etatCopie = { total: 0 };
@@ -603,6 +603,7 @@ const SECTIONS = {
   prepas: { vue: '#vue-prepas', onglet: 'prepas', titre: 'Préparations' },
   plats: { vue: '#vue-plats', onglet: 'prepas', titre: 'Allergènes' },
   inspection: { vue: '#vue-inspection', onglet: 'aujourdhui', titre: 'Inspection maison' },
+  rappels: { vue: '#vue-rappels', onglet: 'plus', titre: "Rappels d'aliments" },
   commandes: { vue: '#vue-commandes', onglet: 'commandes', titre: 'Commandes' },
   receptions: { vue: '#vue-receptions', onglet: 'plus', titre: 'Livraisons' },
   pertes: { vue: '#vue-pertes', onglet: 'plus', titre: 'Pertes' },

@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -135,14 +135,14 @@
 </main>
 
 <main id="vue-receptions" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
   <button id="btn-reception" class="primaire large">+ Nouvelle livraison</button>
   <ul id="liste-receptions" class="liste-simple"></ul>
   <p id="receptions-vide" class="vide" hidden>Aucune livraison notée.</p>
 </main>
 
 <main id="vue-pertes" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
   <button id="btn-perte" class="primaire large">+ Noter une perte</button>
   <div id="stats-pertes" class="stats"></div>
   <ul id="liste-pertes" class="liste-simple"></ul>
@@ -186,6 +186,15 @@
   <p id="qr-sans-equipe" class="aide petit-texte">Pour avoir un code QR, partage d'abord le registre : bouton Exporter, puis Équipe. Ça marche même si tu travailles seul.</p>
   <ul id="liste-plats" class="liste-simple"></ul>
   <p id="plats-vide" class="vide" hidden>Aucun plat pour le moment. Ajoute tes plats et coche ce qu'ils contiennent.</p>
+</main>
+
+<main id="vue-rappels" hidden>
+  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
+  <p class="aide">Les rappels d'aliments de l'Agence canadienne d'inspection des aliments (ACIA), des 60 derniers jours. Cuisto les compare à tes produits, tes plats et tes fournisseurs.</p>
+  <div id="rappels-touches" class="cartes"></div>
+  <h2 class="titre-groupe">Tous les rappels récents</h2>
+  <ul id="liste-rappels" class="liste-simple"></ul>
+  <p id="rappels-etat" class="aide petit-texte"></p>
 </main>
 
 <main id="vue-inspection" hidden>
@@ -669,11 +678,11 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=25"></script>
-<script src="resto.js?v=25"></script>
-<script src="cuisine.js?v=25"></script>
-<script src="extras.js?v=25"></script>
-<script src="options.js?v=25"></script>
-<script src="sync.js?v=25"></script>
+<script src="app.js?v=26"></script>
+<script src="resto.js?v=26"></script>
+<script src="cuisine.js?v=26"></script>
+<script src="extras.js?v=26"></script>
+<script src="options.js?v=26"></script>
+<script src="sync.js?v=26"></script>
 </body>
 </html>

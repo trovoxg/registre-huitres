@@ -280,11 +280,90 @@ EXPORTS.inspection = () => ({
   ],
 });
 
+/* ================= Rappels d'aliments (ACIA) ================= */
+const normaliserRappel = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+const MOTS_VIDES = new Set(['marque', 'brand', 'rappel', 'recalled', 'recall', 'raison', 'presence', 'declaree', 'undeclared', 'pour', 'avec', 'sans', 'dans', 'des', 'les', 'aux', 'and', 'the', 'due', 'inc', 'ltee', 'ltd']);
+const motsDe = (t) => normaliserRappel(t).split(' ').filter((m) => m.length >= 4 && !MOTS_VIDES.has(m));
+let rappels = [];
+let rappelsTouches = [];   // [{ rappel, noms }]
+
+function lireRappelsCache() { try { return JSON.parse(localStorage.getItem('rappelsCache')) || { t: 0, liste: [] }; } catch { return { t: 0, liste: [] }; } }
+async function chargerRappels(forcer = false) {
+  const cache = lireRappelsCache();
+  rappels = cache.liste;
+  if (!forcer && Date.now() - cache.t < 3600_000) return;   // une fois par heure suffit
+  try {
+    const r = await fetch(`${API}/rappels`);
+    if (!r.ok) return;
+    rappels = (await r.json()).rappels;
+    localStorage.setItem('rappelsCache', JSON.stringify({ t: Date.now(), liste: rappels }));
+  } catch { /* sans réseau : on garde la dernière liste */ }
+}
+async function nomsSurveilles() {
+  const noms = new Set();
+  const ajouter = (n) => { if (n && String(n).trim()) noms.add(String(n).trim()); };
+  for (const a of await tousDe('articles')) { ajouter(a.nom); ajouter(a.fournisseur); }
+  for (const p of plats) ajouter(p.nom);
+  for (const l of await tousLesLots()) { ajouter(l.fournisseur); }
+  for (const r of await tousDe('receptions')) { ajouter(r.fournisseur); for (const p of String(r.produits || '').split(/[,;\n]/)) ajouter(p); }
+  return [...noms];
+}
+const rappelsVus = () => lire('rappelsVus', []);
+async function rafraichirRappels() {
+  await chargerRappels();
+  const noms = await nomsSurveilles();
+  rappelsTouches = [];
+  for (const r of rappels) {
+    const texte = normaliserRappel(`${r.titre} ${r.titre_en}`);
+    const touches = noms.filter((n) => { const m = motsDe(n); return m.length && m.every((x) => texte.includes(x)); });
+    if (touches.length) rappelsTouches.push({ rappel: r, noms: touches });
+  }
+  const zone = $('#rappels-touches');
+  zone.innerHTML = '';
+  const nonVus = rappelsTouches.filter((x) => !rappelsVus().includes(x.rappel.guid));
+  for (const { rappel, noms: n } of rappelsTouches) {
+    const vu = rappelsVus().includes(rappel.guid);
+    const carte = element('div', 'carte');
+    const lien = element('a', '', rappel.titre);
+    lien.href = rappel.lien; lien.target = '_blank'; lien.rel = 'noopener';
+    const titre = element('b'); titre.appendChild(lien);
+    carte.append(titre,
+      element('p', 'statut' + (vu ? '' : ' rouge'), `Touche peut-être : ${n.join(', ')}`),
+      element('p', 'meta', `Publié le ${dateLisible(rappel.date)}${vu ? ' · vérifié' : ''}`));
+    if (!vu) {
+      const b = element('button', 'primaire petit', "C'est vérifié");
+      b.onclick = () => { ecrire('rappelsVus', [...rappelsVus(), rappel.guid].slice(-300)); rafraichirRappels(); majAujourdhui(); };
+      carte.appendChild(b);
+    }
+    zone.appendChild(carte);
+  }
+  compte('rappels', nonVus.length);
+  const ul = $('#liste-rappels');
+  ul.innerHTML = '';
+  for (const r of rappels.slice(0, 60)) {
+    const li = element('li', 'ligne');
+    const infos = element('div', 'infos');
+    const lien = element('a', 'titre', r.titre);
+    lien.href = r.lien; lien.target = '_blank'; lien.rel = 'noopener';
+    infos.append(lien, element('div', 'meta', dateLisible(r.date)));
+    li.appendChild(infos);
+    ul.appendChild(li);
+  }
+  const cache = lireRappelsCache();
+  $('#rappels-etat').textContent = !rappels.length
+    ? (cache.t ? 'Aucun rappel reçu pour le moment.' : "Les rappels s'affichent quand le téléphone a du réseau.")
+    : `${rappels.length} rappel(s) d'aliments depuis 60 jours. Source : Agence canadienne d'inspection des aliments.`;
+}
+
 /* ================= Liens avec le reste de l'app ================= */
 function jourOptions() {
-  if (inspectionDuMois()) return [];
-  return [['', 'Inspection maison', enCours ? 'Commencée, à terminer' : 'Le tour de la cuisine du mois est à faire', 'inspection']];
+  const items = [];
+  const aVerifier = rappelsTouches.filter((x) => !rappelsVus().includes(x.rappel.guid)).length;
+  if (aVerifier) items.push(['rouge', "Rappel d'aliment", `${aVerifier} rappel(s) touchent peut-être tes produits`, 'rappels']);
+  if (!inspectionDuMois()) items.push(['', 'Inspection maison', enCours ? 'Commencée, à terminer' : 'Le tour de la cuisine du mois est à faire', 'inspection']);
+  return items;
 }
 async function rafraichirOptions() {
   await Promise.all([rafraichirPlats(), rafraichirInspections()]);
+  await rafraichirRappels();
 }

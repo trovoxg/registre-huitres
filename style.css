@@ -729,3 +729,7 @@ dialog.plein { background: var(--glace); }
 .insp-point img { display: block; max-width: 160px; border-radius: 8px; margin-top: 8px; }
 @media (max-width: 380px) { .qr-carte { flex-direction: column; align-items: flex-start; } }
 .qr-carte a.bouton { text-decoration: none; display: inline-flex; align-items: center; }
+#vue-rappels a { color: var(--encre, #161918); text-decoration: none; }
+#vue-rappels a:hover, #vue-rappels a:focus-visible { text-decoration: underline; }
+#vue-rappels .liste-simple a.titre { display: block; font-weight: 600; }
+#rappels-touches .carte b { display: block; margin-bottom: 4px; }
