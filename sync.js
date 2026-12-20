@@ -155,7 +155,7 @@ async function synchroniser() {
   } finally {
     syncEnCours = false;
     majEquipe();
-    if (recus) { await rafraichirTout(); if (typeof majMarque === 'function') majMarque(); }
+    if (recus) { await rafraichirTout(); if (typeof majMarque === 'function') majMarque(); if (typeof appliquerType === 'function') appliquerType(); }
     if (syncEncore) { syncEncore = false; planifierSync(500); }
     else chargerCapteurs();
   }
@@ -210,7 +210,7 @@ async function inviter() {
     try { await navigator.share({ title: 'Cuisto', text: texte, url: lien }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(`${texte} ${lien}`); toast("Lien d'invitation copié"); }
-  catch { prompt("Copie ce lien et envoie-le à ton équipe :", lien); }
+  catch { $('#eq-lien').value = lien; $('#eq-lien').hidden = false; $('#eq-lien').select(); }
 }
 
 let actionEquipe = null;   // { type: 'creer' } ou { type: 'rejoindre', cuisine, cle, nom }

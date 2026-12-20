@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -513,8 +513,16 @@
       <option value="tout">Tout le registre</option>
     </select>
   </label>
-  <label>Nom du restaurant (sur le rapport)
-    <input id="nom-resto" autocomplete="organization" placeholder="ex. Chez Marcel">
+  <label>Type d'établissement
+    <select id="type-etab">
+      <option value="resto">Restaurant</option>
+      <option value="rpa">Résidence pour aînés (RPA)</option>
+      <option value="cpe">CPE ou garderie</option>
+      <option value="traiteur">Traiteur ou cuisine centrale</option>
+    </select>
+  </label>
+  <label>Nom de l'établissement (sur le rapport)
+    <input id="nom-resto" autocomplete="organization" placeholder="ex. Chez Marcel, Résidence des Érables">
   </label>
   <div class="boutons col">
     <button id="exp-rapport" class="primaire">Rapport complet pour l'inspecteur (PDF)</button>
@@ -535,6 +543,7 @@
   </div>
   <div id="equipe-on" hidden>
     <p class="aide" id="eq-etat"></p>
+    <input id="eq-lien" readonly hidden aria-label="Lien d'invitation à copier">
     <div class="boutons col">
       <button id="eq-inviter" class="primaire">Inviter quelqu'un</button>
       <button id="eq-couper">Couper l'accès des autres téléphones</button>
@@ -607,10 +616,10 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=22"></script>
-<script src="resto.js?v=22"></script>
-<script src="cuisine.js?v=22"></script>
-<script src="extras.js?v=22"></script>
-<script src="sync.js?v=22"></script>
+<script src="app.js?v=23"></script>
+<script src="resto.js?v=23"></script>
+<script src="cuisine.js?v=23"></script>
+<script src="extras.js?v=23"></script>
+<script src="sync.js?v=23"></script>
 </body>
 </html>

@@ -466,7 +466,7 @@ function echap(s) {
 
 /* ---------- Sauvegarde / récupération ---------- */
 const enTexte = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-const REGLAGES = ['appareils', 'contacts', 'dureesPrepas', 'nomResto', 'appareilsChauds', 'nettoyages', 'dernierThermo'];
+const REGLAGES = ['typeEtab', 'appareils', 'contacts', 'dureesPrepas', 'nomResto', 'appareilsChauds', 'nettoyages', 'dernierThermo'];
 
 // Suivi des copies : date de la dernière copie et nombre d'éléments à ce moment-là
 const etatCopie = { total: 0 };
@@ -585,6 +585,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   await rafraichirTout();
   changerSection('aujourdhui');   // on ouvre toujours sur ce qui reste à faire aujourd'hui
+  if (typeof appliquerType === 'function') appliquerType();   // cuisine.js
   if (typeof demarrerSync === 'function') demarrerSync();   // sync.js
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 });
@@ -617,7 +618,7 @@ function changerSection(nom) {
   if (typeof majAujourdhui === 'function') majAujourdhui();   // l'anneau n'apparaît que sur Aujourd'hui
 
   // la pastille glisse sous l'onglet actif
-  const onglets = [...document.querySelectorAll('.sections button')];
+  const onglets = [...document.querySelectorAll('.sections button:not([hidden])')];
   $('.sections').style.setProperty('--i', onglets.findIndex((b) => b.dataset.onglet === onglet));
   // la page apparaît en douceur
   const vue = $(SECTIONS[nom].vue);

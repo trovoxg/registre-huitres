@@ -15,7 +15,7 @@ const CUISSONS = [
 ];
 const SORTE = { maintien: 'Maintien au chaud', cuisson: 'Cuisson' };
 let chauds = [];
-const appareilsChauds = () => lire('appareilsChauds', []);
+const appareilsChauds = () => lire('appareilsChauds', (CHAUDS_TYPE[typeEtab()] || []).map((nom, i) => ({ id: `chaud-${typeEtab()}${i}`, nom })));
 const tropFroid = (x) => x.valeur !== '' && x.valeur !== null && Number(x.valeur) < x.min;
 
 function noterMesure(x, question) {
@@ -179,8 +179,35 @@ const NETTOYAGES_DEPART = [
   ['mois', 'Chambre froide et congélateur lavés à fond'],
   ['mois', 'Murs, étagères et dessus des appareils lavés'],
 ].map(([freq, nom], i) => ({ id: 'n' + i, freq, nom }));
+// Ce qui s'ajoute selon le type d'établissement (ids fixes pour que l'historique suive).
+const NETTOYAGES_TYPE = {
+  rpa: [
+    ['jour', 'Chariots et plateaux de service lavés et désinfectés'],
+    ['jour', 'Tables de la salle à manger désinfectées après chaque repas'],
+    ['semaine', "Cuisinettes d'étage : frigo vérifié et lavé"],
+    ['semaine', 'Lave-vaisselle : filtres et bras de lavage nettoyés'],
+  ],
+  cpe: [
+    ['jour', 'Tables et chaises hautes des enfants désinfectées après chaque repas'],
+    ['jour', 'Biberons, tétines et vaisselle des poupons lavés et désinfectés'],
+    ['jour', 'Lavabos des enfants : savon et papier remplis'],
+    ['semaine', 'Frigo des biberons et des lunchs lavé'],
+  ],
+  traiteur: [
+    ['jour', 'Glacières et contenants de livraison lavés et désinfectés'],
+    ['semaine', 'Véhicule de livraison : espace de chargement nettoyé'],
+  ],
+};
+const CHAUDS_TYPE = {
+  rpa: ['Table chaude', 'Chariot de service chaud'],
+  cpe: ['Plats chauds au service'],
+  traiteur: ['Réchauds (chafing dish)', 'Boîtes isothermes de livraison'],
+};
+const typeEtab = () => localStorage.getItem('typeEtab') || 'resto';
+const nettoyagesDepart = () => [...NETTOYAGES_DEPART,
+  ...(NETTOYAGES_TYPE[typeEtab()] || []).map(([freq, nom], i) => ({ id: `${typeEtab()}${i}`, freq, nom }))];
 let nettoyagesFaits = [];
-const nettoyages = () => lire('nettoyages', NETTOYAGES_DEPART);
+const nettoyages = () => lire('nettoyages', nettoyagesDepart());
 function debutPeriode(freq) {
   if (freq === 'semaine') return debutSemaine();
   if (freq === 'mois') return aujourdhui().slice(0, 8) + '01';
@@ -377,3 +404,22 @@ function jourCuisine() {
 }
 
 async function rafraichirCuisine() { await Promise.all([rafraichirChaud(), rafraichirNettoyage(), rafraichirThermos()]); }
+
+/* ---------- Type d'établissement ---------- */
+// RPA et CPE : pas d'huîtres, l'onglet disparaît (il revient si on change de type).
+function appliquerType() {
+  const t = typeEtab();
+  document.body.dataset.etab = t;
+  if ($('#type-etab')) $('#type-etab').value = t;
+  const sansHuitres = t === 'rpa' || t === 'cpe';
+  document.querySelector('.sections [data-onglet="huitres"]').hidden = sansHuitres;
+  $('.sections').style.setProperty('--n', sansHuitres ? 5 : 6);
+  if (sansHuitres && SECTIONS[sectionActive]?.onglet === 'huitres') changerSection('aujourdhui');
+  else changerSection(sectionActive);
+}
+$('#type-etab').addEventListener('change', async (e) => {
+  localStorage.setItem('typeEtab', e.target.value);
+  appliquerType();
+  await rafraichirTout();
+});
+$('#btn-menu').addEventListener('click', () => { $('#type-etab').value = typeEtab(); });
