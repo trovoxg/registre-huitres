@@ -355,6 +355,81 @@ async function rafraichirRappels() {
     : `${rappels.length} rappel(s) d'aliments depuis 60 jours. Source : Agence canadienne d'inspection des aliments.`;
 }
 
+/* ================= Tableau multi-sites ================= */
+// Les établissements que ce téléphone suit (en plus de son équipe) : [{ cuisine, cle, nom }]
+const sitesSuivis = () => lire('sites', []);
+function tousLesSites() {
+  const info = typeof equipe === 'function' && equipe();
+  const liste = sitesSuivis().filter((x) => !info || x.cuisine !== info.cuisine);
+  return info ? [{ ...info, ici: true }, ...liste] : liste;
+}
+function depuisQuand(ms) {
+  if (!ms) return 'jamais';
+  const min = Math.round((Date.now() - ms) / 60000);
+  if (min < 60) return `il y a ${Math.max(1, min)} min`;
+  const h = Math.round(min / 60);
+  if (h < 48) return `il y a ${h} h`;
+  return `il y a ${Math.round(h / 24)} jours`;
+}
+async function rafraichirSites() {
+  const zone = $('#sites');
+  const sites = tousLesSites();
+  $('#sites-vide').hidden = sites.length > 0;
+  zone.innerHTML = '';
+  const resultats = await Promise.all(sites.map(async (s) => {
+    try { return { s, r: await appel('/resume', undefined, s) }; }
+    catch (e) { return { s, erreur: e.statut === 401 ? "L'accès à cet établissement a été coupé." : 'Pas de réseau : impossible de mettre à jour.' }; }
+  }));
+  resultats.sort((a, b) => (a.r ? a.r.score : -1) - (b.r ? b.r.score : -1));   // les plus faibles en premier
+  for (const { s, r, erreur } of resultats) {
+    const carte = element('div', 'carte');
+    const tete = element('div', 'site-tete');
+    tete.appendChild(element('b', '', (r && r.nom) || s.nom || 'Établissement'));
+    const lignes = element('ul', 'site-lignes');
+    const ligne = (texte, niveau = '') => lignes.appendChild(element('li', niveau, texte));
+    if (r) {
+      const sc = element('span', 'site-score ' + (r.score >= 85 ? 'bon' : r.score >= 60 ? 'moyen' : 'faible'), String(r.score));
+      sc.appendChild(element('small', '', ' %'));
+      tete.appendChild(sc);
+      ligne(`Températures du froid : ${r.froid.faits} relevé(s) sur ${r.froid.attendus} prévus`, r.froid.faits < r.froid.attendus * 0.6 ? 'orange' : '');
+      if (r.sansMesure) ligne(`${r.sansMesure} problème(s) de température sans mesure notée`, 'rouge');
+      else if (r.froid.hors + r.chaud.hors) ligne(`${r.froid.hors + r.chaud.hors} problème(s) de température, mesure notée`);
+      ligne(`Nettoyages cochés : ${r.nettoyages}`, r.nettoyages ? '' : 'orange');
+      ligne(r.inspection ? `Inspection maison : ${r.inspection.score} % le ${dateLisible(r.inspection.date)}` : 'Aucune inspection maison', r.inspection && r.inspection.date >= ajouterJours(aujourdhui(), -45) ? '' : 'orange');
+      for (const n of r.capteurs.chauds) ligne(`Capteur, trop chaud : ${n}`, 'rouge');
+      for (const n of r.capteurs.muets) ligne(`Capteur muet : ${n}`, 'rouge');
+      ligne(`Dernière note : ${depuisQuand(r.activite)}`);
+    } else ligne(erreur, 'rouge');
+    carte.append(tete, lignes);
+    if (!s.ici) {
+      const b = element('button', 'ghost petit', 'Retirer du tableau');
+      b.onclick = () => {
+        if (!confirm(`Retirer « ${(r && r.nom) || s.nom || 'cet établissement'} » du tableau ? Rien n'est effacé dans l'établissement.`)) return;
+        ecrire('sites', sitesSuivis().filter((x) => x.cuisine !== s.cuisine)); rafraichirSites();
+      };
+      carte.appendChild(b);
+    } else carte.appendChild(element('p', 'meta', 'Ton établissement sur ce téléphone'));
+    zone.appendChild(carte);
+  }
+}
+$('#ouvrir-sites').addEventListener('click', () => { $('#dlg-menu').close(); changerSection('sites'); rafraichirSites(); });
+$('#sites-maj').addEventListener('click', rafraichirSites);
+$('#form-site').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const m = $('#site-lien').value.match(/rejoindre=([\w-]+)\.([\w-]+)/);
+  if (!m) { alert("Ce n'est pas un lien d'invitation de Cuisto. Il ressemble à : app.cuistoapp.ca/#rejoindre=…"); return; }
+  const [, cuisine, cle] = m;
+  try {
+    const r = await appel('/cuisine', undefined, { cuisine, cle });
+    ecrire('sites', [...sitesSuivis().filter((x) => x.cuisine !== cuisine), { cuisine, cle, nom: r.nom }]);
+    $('#site-lien').value = '';
+    toast(`${r.nom || 'Établissement'} ajouté`);
+    rafraichirSites();
+  } catch (err) {
+    alert(err.statut === 401 ? "Ce lien ne marche plus. Demande un nouveau lien d'invitation." : 'Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet.');
+  }
+});
+
 /* ================= Liens avec le reste de l'app ================= */
 function jourOptions() {
   const items = [];

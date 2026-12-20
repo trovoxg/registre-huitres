@@ -604,6 +604,7 @@ const SECTIONS = {
   plats: { vue: '#vue-plats', onglet: 'prepas', titre: 'Allergènes' },
   inspection: { vue: '#vue-inspection', onglet: 'aujourdhui', titre: 'Inspection maison' },
   rappels: { vue: '#vue-rappels', onglet: 'plus', titre: "Rappels d'aliments" },
+  sites: { vue: '#vue-sites', onglet: 'aujourdhui', titre: 'Mes établissements' },
   commandes: { vue: '#vue-commandes', onglet: 'commandes', titre: 'Commandes' },
   receptions: { vue: '#vue-receptions', onglet: 'plus', titre: 'Livraisons' },
   pertes: { vue: '#vue-pertes', onglet: 'plus', titre: 'Pertes' },

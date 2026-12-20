@@ -733,3 +733,17 @@ dialog.plein { background: var(--glace); }
 #vue-rappels a:hover, #vue-rappels a:focus-visible { text-decoration: underline; }
 #vue-rappels .liste-simple a.titre { display: block; font-weight: 600; }
 #rappels-touches .carte b { display: block; margin-bottom: 4px; }
+
+/* ---------- Tableau multi-sites ---------- */
+.site-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.site-tete b { font-size: 1.1rem; }
+.site-score { font-size: 2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.site-score small { font-size: .9rem; font-weight: 600; }
+.site-score.bon { color: var(--vert-texte, #2f7a4f); }
+.site-score.moyen { color: #a8620a; }
+.site-score.faible { color: var(--rouge, #c2412d); }
+.site-lignes { list-style: none; margin: 10px 0 0; padding: 0; }
+.site-lignes li { padding: 4px 0; font-size: .95rem; }
+.site-lignes li.rouge { color: var(--rouge, #c2412d); font-weight: 600; }
+.site-lignes li.orange { color: #a8620a; }
+#form-site { margin-top: 18px; }

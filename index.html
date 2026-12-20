@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -195,6 +195,20 @@
   <h2 class="titre-groupe">Tous les rappels récents</h2>
   <ul id="liste-rappels" class="liste-simple"></ul>
   <p id="rappels-etat" class="aide petit-texte"></p>
+</main>
+
+<main id="vue-sites" hidden>
+  <p class="aide">Tous tes établissements pour les 7 derniers jours. Le score tient compte des relevés de température faits, des problèmes sans mesure notée et de la dernière inspection maison.</p>
+  <div id="sites" class="cartes"></div>
+  <p id="sites-vide" class="vide" hidden>Aucun établissement pour le moment. Partage d'abord le registre de ton établissement (Exporter, puis Équipe), ou ajoute-en un plus bas.</p>
+  <form id="form-site" class="carte">
+    <label>Ajouter un établissement
+      <input id="site-lien" placeholder="Colle ici son lien d'invitation" autocomplete="off">
+    </label>
+    <p class="aide petit-texte">Dans l'autre établissement : bouton Exporter, puis Équipe, puis Inviter quelqu'un. Envoie-toi le lien et colle-le ici.</p>
+    <div class="boutons"><button type="submit" class="primaire">Ajouter</button></div>
+  </form>
+  <button id="sites-maj" class="ghost centre">Mettre à jour</button>
 </main>
 
 <main id="vue-inspection" hidden>
@@ -595,6 +609,10 @@
     </div>
   </div>
   <hr>
+  <h3>Mes établissements</h3>
+  <p class="aide">Plusieurs restos ou résidences ? Vois-les tous sur un seul écran, avec un score pour la semaine.</p>
+  <div class="boutons col"><button id="ouvrir-sites">Tableau de mes établissements</button></div>
+  <hr>
   <h3>Sauvegarde</h3>
   <p class="aide" id="txt-sauvegarde">Tout est gardé seulement dans ce téléphone. Fais une copie de temps en temps (photos comprises). Sur iPhone, choisis « Enregistrer dans Fichiers » (iCloud Drive) ou envoie-la-toi par courriel. L'écran Aujourd'hui te le rappelle.</p>
   <p class="aide" id="etat-copie"></p>
@@ -678,11 +696,11 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=26"></script>
-<script src="resto.js?v=26"></script>
-<script src="cuisine.js?v=26"></script>
-<script src="extras.js?v=26"></script>
-<script src="options.js?v=26"></script>
-<script src="sync.js?v=26"></script>
+<script src="app.js?v=27"></script>
+<script src="resto.js?v=27"></script>
+<script src="cuisine.js?v=27"></script>
+<script src="extras.js?v=27"></script>
+<script src="options.js?v=27"></script>
+<script src="sync.js?v=27"></script>
 </body>
 </html>
