@@ -172,6 +172,7 @@ function toutMettreEnFile() {
 }
 
 function quitterEquipe() {
+  if (localStorage.getItem('alertes') === '1' && typeof arreterAlertes === 'function') arreterAlertes(equipe());
   garderEquipe(null);
   for (const k of ['syncFile', 'syncCurseur', 'syncDerniere']) _removeItem.call(localStorage, k);
   majEquipe();
@@ -263,7 +264,9 @@ $('#eq-inviter').addEventListener('click', inviter);
 $('#eq-couper').addEventListener('click', async () => {
   if (!confirm("Les autres téléphones n'auront plus accès au registre de l'équipe. Il faudra les inviter de nouveau. Continuer ?")) return;
   try {
-    const r = await appel('/cuisine/cle', {});
+    let endpoint = '';
+    try { if (localStorage.getItem('alertes') === '1') endpoint = (await abonnementActuel())?.endpoint || ''; } catch { /* pas d'alertes ici */ }
+    const r = await appel('/cuisine/cle', { endpoint });
     garderEquipe({ ...equipe(), cle: r.cle });
     toast('Accès coupé pour les autres téléphones');
   } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
@@ -355,3 +358,60 @@ $('#cap-retirer').addEventListener('click', async () => {
     majCapteur(); afficherAppareils(); rafraichirTemps();
   } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
 });
+
+/* ---------- Alertes sur le téléphone (notifications) ---------- */
+const VAPID_PUBLIQUE = 'BHVDeUFv3kbhuOU4RRiFJp0-aTS5Gxn9Fp7hngPtcOlNzt6k1Xs8WhpRufDdjs4_Asxm393rPxP2Tc_JXelbOqc';
+const alertesPossibles = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const surIphoneSansEcran = () => /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+function cleOctets(b64) {
+  const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - b64.length % 4) % 4));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+function majAlertes() {
+  const actives = localStorage.getItem('alertes') === '1';
+  let etat = "Reçois une alerte sur ce téléphone quand un capteur trouve un frigo trop chaud ou ne donne plus de nouvelles, même quand l'app est fermée.";
+  if (surIphoneSansEcran()) etat = "Sur iPhone, les alertes marchent seulement depuis l'écran d'accueil : dans Safari, touche Partager, puis « Sur l'écran d'accueil », et ouvre Cuisto de là.";
+  else if (!alertesPossibles()) etat = "Ce navigateur ne peut pas recevoir d'alertes. Essaie avec Safari sur iPhone (depuis l'écran d'accueil) ou Chrome sur Android.";
+  else if (actives) etat = 'Alertes activées sur ce téléphone.';
+  $('#al-etat').textContent = etat;
+  $('#al-activer').hidden = actives || !alertesPossibles() || surIphoneSansEcran();
+  $('#al-essai').hidden = !actives;
+  $('#al-arreter').hidden = !actives;
+}
+async function abonnementActuel() {
+  const reg = await navigator.serviceWorker.ready;
+  return reg.pushManager.getSubscription();
+}
+$('#al-activer').addEventListener('click', async () => {
+  try {
+    if (await Notification.requestPermission() !== 'granted') {
+      alert("Les alertes sont bloquées. Autorise les notifications pour Cuisto dans les réglages du téléphone, puis réessaie.");
+      return;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription())
+      || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cleOctets(VAPID_PUBLIQUE) });
+    await appel('/alertes/abonner', { abonnement: sub.toJSON() });
+    localStorage.setItem('alertes', '1');
+    majAlertes();
+    toast('Alertes activées');
+  } catch {
+    alert("Impossible d'activer les alertes. Vérifie ta connexion Internet et réessaie.");
+  }
+});
+$('#al-essai').addEventListener('click', async () => {
+  try {
+    const r = await appel('/alertes/essai', {});
+    toast(r.recus ? 'Alerte envoyée' : "Aucun téléphone n'a reçu l'alerte");
+  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
+});
+async function arreterAlertes(info = equipe()) {
+  try {
+    const sub = await abonnementActuel();
+    if (sub) { if (info) await appel('/alertes/desabonner', { endpoint: sub.endpoint }, info).catch(() => {}); await sub.unsubscribe(); }
+  } catch { /* rien à arrêter */ }
+  _removeItem.call(localStorage, 'alertes');
+  majAlertes();
+}
+$('#al-arreter').addEventListener('click', async () => { await arreterAlertes(equipe()); toast('Alertes arrêtées sur ce téléphone'); });
+$('#btn-menu').addEventListener('click', majAlertes);
