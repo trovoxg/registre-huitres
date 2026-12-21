@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7f8f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cuisto Vaccins">
+<title>Cuisto Vaccins</title>
+<link rel="manifest" href="../manifest-vaccins.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<noscript><meta http-equiv="refresh" content="0; url=../?etab=pharmacie"></noscript>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f7f8f7;color:#1b1e1c;font:16px/1.5 system-ui,sans-serif}</style>
+</head>
+<body>
+<p>Ouverture du registre des vaccins…</p>
+<script>
+  // La porte des pharmacies et des cliniques. Elle fige le mode avant d'ouvrir l'app,
+  // pour que le frigo à vaccins soit là dès la première seconde.
+  try {
+    localStorage.setItem('etabVerrouille', 'pharmacie');
+    localStorage.setItem('typeEtab', 'pharmacie');
+  } catch { /* navigation privée : le paramètre d'adresse prend le relais */ }
+  location.replace('../?etab=pharmacie');
+</script>
+</body>
+</html>

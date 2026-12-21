@@ -210,7 +210,26 @@ const CHAUDS_TYPE = {
   cpe: ['Plats chauds au service'],
   traiteur: ['Réchauds (chafing dish)', 'Boîtes isothermes de livraison'],
 };
-const typeEtab = () => localStorage.getItem('typeEtab') || 'resto';
+// Le type d'etablissement peut etre fige par la porte d'entree (/vaccins/, /resto/).
+// Verrouille, il gagne sur le reglage et sur ce que le serveur renvoie : la pharmacie
+// qui ouvre son adresse ne doit jamais retomber dans le registre de cuisine.
+const TYPES_ETAB = ['resto', 'rpa', 'cpe', 'traiteur', 'pharmacie'];
+const etabVerrouille = () => {
+  const v = localStorage.getItem('etabVerrouille') || '';
+  return TYPES_ETAB.includes(v) ? v : '';
+};
+function verrouillerEtab(t) {
+  if (!TYPES_ETAB.includes(t)) return;
+  localStorage.setItem('etabVerrouille', t);
+  localStorage.setItem('typeEtab', t);
+}
+function deverrouillerEtab() { localStorage.removeItem('etabVerrouille'); }
+// L'adresse peut aussi le dire directement : /?etab=pharmacie (start_url du raccourci).
+(() => {
+  const q = new URLSearchParams(location.search).get('etab');
+  if (q) verrouillerEtab(q);
+})();
+const typeEtab = () => etabVerrouille() || localStorage.getItem('typeEtab') || 'resto';
 const SANS_LISTE_CUISINE = ['pharmacie'];   // ces établissements n'ont pas de tâches de cuisine
 const nettoyagesDepart = () => [
   ...(SANS_LISTE_CUISINE.includes(typeEtab()) ? [] : NETTOYAGES_DEPART),
@@ -429,10 +448,23 @@ const ONGLETS_CACHES = {
   cpe: ['huitres'],
   pharmacie: ['huitres', 'prepas', 'commandes'],
 };
+// Ce que devient l'app selon la porte : son nom, son titre, son raccourci.
+const MARQUE_TYPE = {
+  pharmacie: { titre: 'Cuisto Vaccins', manifeste: 'manifest-vaccins.webmanifest' },
+};
 function appliquerType() {
   const t = typeEtab();
   document.body.dataset.etab = t;
   if ($('#type-etab')) $('#type-etab').value = t;
+  // Verrouille : on cache le menu, il n'y a plus de choix a faire.
+  const champType = $('#type-etab')?.closest('label');
+  if (champType) champType.hidden = !!etabVerrouille();
+  const m = MARQUE_TYPE[t];
+  document.title = m ? m.titre : 'Cuisto';
+  const titreIos = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (titreIos) titreIos.content = m ? m.titre : 'Cuisto';
+  const lienManifeste = document.querySelector('link[rel="manifest"]');
+  if (lienManifeste) lienManifeste.setAttribute('href', m ? m.manifeste : 'manifest.webmanifest');
   const caches = ONGLETS_CACHES[t] || [];
   for (const b of document.querySelectorAll('.sections [data-onglet]')) b.hidden = caches.includes(b.dataset.onglet);
   $('.sections').style.setProperty('--n', 6 - caches.length);
