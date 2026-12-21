@@ -747,3 +747,33 @@ dialog.plein { background: var(--glace); }
 .site-lignes li.rouge { color: var(--rouge, #c2412d); font-weight: 600; }
 .site-lignes li.orange { color: #a8620a; }
 #form-site { margin-top: 18px; }
+
+/* ---------- Vaccins : relevés min/max et bris ---------- */
+.saisie-trois { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; align-items: end; }
+.saisie .champ-temp { display: contents; }
+.saisie-trois .champ-temp { display: grid; gap: 3px; }
+.saisie-trois .champ-temp span { font-size: .78rem; color: var(--doux, #5b6461); font-weight: 600; }
+.saisie-trois input { width: 100%; min-width: 0; }
+@media (max-width: 420px) {
+  .saisie-trois { grid-template-columns: 1fr 1fr 1fr; }
+  .saisie-trois button { grid-column: 1 / -1; }
+}
+.trois-champs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.trois-champs label { display: grid; gap: 4px; font-size: .9rem; }
+dialog label.case { display: flex; flex-direction: row; align-items: center; gap: 10px; font-weight: 600; }
+dialog label.case input { width: 22px; height: 22px; flex: none; margin: 0; }
+.tag.vert { background: #e6f2ea; color: #2f7a4f; }
+.tag.orange { background: #fdf0df; color: #a8620a; }
+/* Les sous-onglets changent selon le type d'établissement. */
+body:not([data-etab="pharmacie"]) .si-vaccins { display: none; }
+body[data-etab="pharmacie"] .sans-vaccins { display: none; }
+
+/* Jauge avec un plancher : la zone verte est entre le minimum et le maximum,
+   et le trop froid est rouge lui aussi. */
+.jauge.jauge-plage .piste {
+  background: linear-gradient(to right,
+    var(--jauge-ko) 0 var(--plancher),
+    var(--jauge-ok) var(--plancher) var(--seuil),
+    var(--jauge-ko) var(--seuil) 100%);
+}
+.jauge.jauge-plage .repere-bas { position: absolute; top: 9px; width: 2px; height: 16px; margin-left: -1px; background: var(--doux); border-radius: 2px; left: var(--plancher); }

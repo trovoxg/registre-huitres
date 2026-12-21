@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -59,7 +59,7 @@
 </main>
 
 <main id="vue-aujourdhui" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
   <div id="a-faire" class="cartes-jour"></div>
   <h2 class="titre-groupe">Tâches <span id="n-taches" class="compte"></span></h2>
   <form id="form-tache" class="ajout-tache">
@@ -76,8 +76,8 @@
 </main>
 
 <main id="vue-temps" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid">Refroidir <span class="compte" data-compte="refroid"></span></button></nav>
-  <p class="aide">Deux relevés par jour, à l'ouverture et à la fermeture. Maximum 4 °C au frigo, -18 °C au congélateur.</p>
+  <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud" class="sans-vaccins">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid" class="sans-vaccins">Refroidir <span class="compte" data-compte="refroid"></span></button><button data-aller="bris" class="si-vaccins">Bris <span class="compte" data-compte="bris"></span></button></nav>
+  <p class="aide" data-aide="temps">Deux relevés par jour, à l'ouverture et à la fermeture. Maximum 4 °C au frigo, -18 °C au congélateur.</p>
   <div id="appareils" class="cartes"></div>
   <button id="gerer-appareils" class="ghost centre">Ajouter ou retirer un appareil</button>
   <h2 class="titre-groupe">Derniers relevés</h2>
@@ -100,7 +100,7 @@
 </main>
 
 <main id="vue-chaud" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid">Refroidir <span class="compte" data-compte="refroid"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud" class="sans-vaccins">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid" class="sans-vaccins">Refroidir <span class="compte" data-compte="refroid"></span></button><button data-aller="bris" class="si-vaccins">Bris <span class="compte" data-compte="bris"></span></button></nav>
   <h2 class="titre-groupe">Maintien au chaud</h2>
   <p class="aide">Bain-marie, table chaude, lampe chauffante : 60 °C ou plus. Vérifie pendant le service.</p>
   <div id="chauds" class="cartes"></div>
@@ -125,7 +125,7 @@
 </main>
 
 <main id="vue-nettoyage" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
   <p class="aide">Coche chaque nettoyage quand il est fait. L'app note le jour et l'heure pour l'inspecteur.</p>
   <div id="groupes-nettoyage"></div>
   <p id="nettoyage-vide" class="vide" hidden>La liste est vide. Ajoute ce qu'il faut nettoyer et à quelle fréquence.</p>
@@ -156,7 +156,7 @@
   <p id="commandes-vide" class="vide" hidden>Ajoute les produits que tu commandes souvent, avec leur fournisseur. Ils restent dans la liste pour la prochaine fois.</p>
 </main>
 <main id="vue-refroid" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid">Refroidir <span class="compte" data-compte="refroid"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud" class="sans-vaccins">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid" class="sans-vaccins">Refroidir <span class="compte" data-compte="refroid"></span></button><button data-aller="bris" class="si-vaccins">Bris <span class="compte" data-compte="bris"></span></button></nav>
   <button id="btn-refroid" class="primaire large">+ Commencer un refroidissement</button>
   <p class="aide">Aliments cuits à refroidir (soupe, bouillon, braisé, riz…) : de 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus.</p>
   <div id="refroid-encours" class="cartes"></div>
@@ -188,6 +188,14 @@
   <p id="plats-vide" class="vide" hidden>Aucun plat pour le moment. Ajoute tes plats et coche ce qu'ils contiennent.</p>
 </main>
 
+<main id="vue-bris" hidden>
+  <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud" class="sans-vaccins">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid" class="sans-vaccins">Refroidir <span class="compte" data-compte="refroid"></span></button><button data-aller="bris" class="si-vaccins">Bris <span class="compte" data-compte="bris"></span></button></nav>
+  <p class="aide">Un bris survient dès qu'un vaccin est exposé sous 2 °C ou au-dessus de 8 °C (PIQ). Mettez les produits en quarantaine sans les jeter, puis avisez votre direction de santé publique : c'est elle qui décide de les garder ou de les détruire. Gardez les relevés 4 ans.</p>
+  <button id="btn-bris" class="primaire large">+ Noter un bris</button>
+  <ul id="liste-bris" class="liste-simple"></ul>
+  <p id="bris-vide" class="vide" hidden>Aucun bris noté. Tant mieux.</p>
+</main>
+
 <main id="vue-rappels" hidden>
   <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
   <p class="aide">Les rappels d'aliments de l'Agence canadienne d'inspection des aliments (ACIA), des 60 derniers jours. Cuisto les compare à tes produits, tes plats et tes fournisseurs.</p>
@@ -212,7 +220,7 @@
 </main>
 
 <main id="vue-inspection" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
   <p class="aide">Une fois par mois, fais le tour de la cuisine comme le ferait un inspecteur. Pour chaque point non conforme, note la correction à faire.</p>
   <div id="insp-etat" class="carte"><p id="insp-statut" class="statut"></p><button id="insp-commencer" class="primaire">Commencer l'inspection du mois</button></div>
   <div id="insp-form" hidden></div>
@@ -301,6 +309,8 @@
       <select id="ap-type">
         <option value="frigo">Réfrigérateur (max 4 °C)</option>
         <option value="congel">Congélateur (max -18 °C)</option>
+        <option value="vaccin">Frigo à vaccins (2 à 8 °C)</option>
+        <option value="congelvaccin">Congélateur à vaccins (-50 à -15 °C)</option>
       </select>
     </label>
     <div class="boutons">
@@ -570,6 +580,7 @@
       <option value="rpa">Résidence pour aînés (RPA)</option>
       <option value="cpe">CPE ou garderie</option>
       <option value="traiteur">Traiteur ou cuisine centrale</option>
+      <option value="pharmacie">Pharmacie ou clinique (vaccins)</option>
     </select>
   </label>
   <label>Nom de l'établissement (sur le rapport)
@@ -624,6 +635,39 @@
   </div>
   <p class="aide petit-texte" id="note-huitres">Règle suivie : garder chaque étiquette 90 jours après le jour où le contenant est vidé. <a href="#" id="lien-regles">D'où vient cette règle ?</a></p>
   <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
+</dialog>
+
+<dialog id="dlg-bris" class="petit-dlg">
+  <form id="form-bris" method="dialog">
+    <h2 id="bris-titre">Bris de la chaîne de froid</h2>
+    <p class="aide"><b id="bris-appareil"></b> · Mettez les produits en quarantaine, ne les jetez pas avant la réponse de la santé publique.</p>
+    <div class="trois-champs">
+      <label>Courante (°C)<input id="bris-courante" type="number" step="0.1" required></label>
+      <label>Minimale (°C)<input id="bris-mini" type="number" step="0.1"></label>
+      <label>Maximale (°C)<input id="bris-maxi" type="number" step="0.1"></label>
+    </div>
+    <label>Durée approximative du bris
+      <input id="bris-duree" placeholder="ex. environ 3 h, depuis hier 17 h" autocomplete="off">
+    </label>
+    <label>Qu'avez-vous fait ?
+      <textarea id="bris-mesure" rows="2" placeholder="ex. produits mis en quarantaine, porte refermée, réparateur appelé"></textarea>
+    </label>
+    <label class="case"><input id="bris-dsp" type="checkbox"> Direction de santé publique avisée</label>
+    <label>Décision
+      <select id="bris-statut">
+        <option value="attente">En attente de la santé publique</option>
+        <option value="conserves">Produits conservés</option>
+        <option value="detruits">Produits détruits</option>
+      </select>
+    </label>
+    <label>Note (lots, quantités, réponse reçue)
+      <textarea id="bris-note" rows="2"></textarea>
+    </label>
+    <div class="boutons">
+      <button type="button" id="bris-annuler" class="ghost">Annuler</button>
+      <button class="primaire">Enregistrer</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog id="dlg-plat" class="petit-dlg">
@@ -696,11 +740,12 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=27"></script>
-<script src="resto.js?v=27"></script>
-<script src="cuisine.js?v=27"></script>
-<script src="extras.js?v=27"></script>
-<script src="options.js?v=27"></script>
-<script src="sync.js?v=27"></script>
+<script src="app.js?v=28"></script>
+<script src="resto.js?v=28"></script>
+<script src="cuisine.js?v=28"></script>
+<script src="extras.js?v=28"></script>
+<script src="vaccins.js?v=28"></script>
+<script src="options.js?v=28"></script>
+<script src="sync.js?v=28"></script>
 </body>
 </html>

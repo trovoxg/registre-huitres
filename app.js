@@ -27,10 +27,10 @@ function dateLisible(iso) {
 
 /* ---------- Base locale ---------- */
 let db;
-const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas', 'chaud', 'nettoyage', 'thermos', 'plats', 'inspections'];
+const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas', 'chaud', 'nettoyage', 'thermos', 'plats', 'inspections', 'bris'];
 function ouvrirBase() {
   return new Promise((ok, ko) => {
-    const r = indexedDB.open('registre-huitres', 7);
+    const r = indexedDB.open('registre-huitres', 8);
     r.onupgradeneeded = () => {
       const base = r.result;
       for (const nom of STORES) if (!base.objectStoreNames.contains(nom)) base.createObjectStore(nom, { keyPath: 'id' });
@@ -576,6 +576,7 @@ async function rafraichirTout() {
   await compterTout();
   await rafraichirResto();   // resto.js
   if (typeof rafraichirCuisine === 'function') await rafraichirCuisine();   // cuisine.js
+  if (typeof rafraichirBris === 'function') await rafraichirBris();         // vaccins.js
   if (typeof rafraichirOptions === 'function') await rafraichirOptions();   // options.js
   majAujourdhui();           // resto.js
 }
@@ -604,6 +605,7 @@ const SECTIONS = {
   plats: { vue: '#vue-plats', onglet: 'prepas', titre: 'Allergènes' },
   inspection: { vue: '#vue-inspection', onglet: 'aujourdhui', titre: 'Inspection maison' },
   rappels: { vue: '#vue-rappels', onglet: 'plus', titre: "Rappels d'aliments" },
+  bris: { vue: '#vue-bris', onglet: 'froid', titre: 'Bris de la chaîne de froid' },
   sites: { vue: '#vue-sites', onglet: 'aujourdhui', titre: 'Mes établissements' },
   commandes: { vue: '#vue-commandes', onglet: 'commandes', titre: 'Commandes' },
   receptions: { vue: '#vue-receptions', onglet: 'plus', titre: 'Livraisons' },

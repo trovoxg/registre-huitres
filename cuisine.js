@@ -181,6 +181,12 @@ const NETTOYAGES_DEPART = [
 ].map(([freq, nom], i) => ({ id: 'n' + i, freq, nom }));
 // Ce qui s'ajoute selon le type d'établissement (ids fixes pour que l'historique suive).
 const NETTOYAGES_TYPE = {
+  pharmacie: [
+    ['jour', 'Thermomètre remis à zéro après le relevé'],
+    ['semaine', 'Frigo à vaccins : rangement vérifié, rien contre les parois'],
+    ['mois', 'Frigo à vaccins nettoyé'],
+    ['mois', 'Blocs réfrigérants et glacières de transport vérifiés'],
+  ],
   rpa: [
     ['jour', 'Chariots et plateaux de service lavés et désinfectés'],
     ['jour', 'Tables de la salle à manger désinfectées après chaque repas'],
@@ -199,12 +205,15 @@ const NETTOYAGES_TYPE = {
   ],
 };
 const CHAUDS_TYPE = {
+  pharmacie: [],
   rpa: ['Table chaude', 'Chariot de service chaud'],
   cpe: ['Plats chauds au service'],
   traiteur: ['Réchauds (chafing dish)', 'Boîtes isothermes de livraison'],
 };
 const typeEtab = () => localStorage.getItem('typeEtab') || 'resto';
-const nettoyagesDepart = () => [...NETTOYAGES_DEPART,
+const SANS_LISTE_CUISINE = ['pharmacie'];   // ces établissements n'ont pas de tâches de cuisine
+const nettoyagesDepart = () => [
+  ...(SANS_LISTE_CUISINE.includes(typeEtab()) ? [] : NETTOYAGES_DEPART),
   ...(NETTOYAGES_TYPE[typeEtab()] || []).map(([freq, nom], i) => ({ id: `${typeEtab()}${i}`, freq, nom }))];
 let nettoyagesFaits = [];
 const nettoyages = () => lire('nettoyages', nettoyagesDepart());
@@ -399,7 +408,7 @@ function jourCuisine() {
     items.push(['', 'Nettoyage', `À faire : ${morceaux.join(', ')}`, 'nettoyage']);
   }
   if (!thermoCeMois().length) items.push(['', 'Thermomètre', 'Vérification du mois à faire (eau glacée)', 'temps']);
-  if (typeof jourOptions === 'function') items.push(...jourOptions());   // options.js
+  if (typeof jourOptions === 'function') items.push(...jourOptions(), ...(typeof jourVaccins === 'function' ? jourVaccins() : []));   // options.js
   const quotidiens = nettoyages().filter((t) => t.freq === 'jour');
   return { items, total: quotidiens.length + appareilsChauds().length, faits: quotidiens.filter((t) => faitPour(t).length).length + appareilsChauds().length - manquants };
 }
@@ -408,14 +417,26 @@ async function rafraichirCuisine() { await Promise.all([rafraichirChaud(), rafra
 
 /* ---------- Type d'établissement ---------- */
 // RPA et CPE : pas d'huîtres, l'onglet disparaît (il revient si on change de type).
+// Cartes d'Aujourd'hui à ne pas montrer selon le type d'établissement.
+const PAGES_CACHEES = {
+  pharmacie: ['chaud', 'refroid', 'prepas', 'plats', 'huitres', 'commandes', 'rappels', 'inspection'],
+};
+const pageCachee = (page) => (PAGES_CACHEES[typeEtab()] || []).includes(page);
+
+// Onglets du bas cachés selon le type d'établissement.
+const ONGLETS_CACHES = {
+  rpa: ['huitres'],
+  cpe: ['huitres'],
+  pharmacie: ['huitres', 'prepas', 'commandes'],
+};
 function appliquerType() {
   const t = typeEtab();
   document.body.dataset.etab = t;
   if ($('#type-etab')) $('#type-etab').value = t;
-  const sansHuitres = t === 'rpa' || t === 'cpe';
-  document.querySelector('.sections [data-onglet="huitres"]').hidden = sansHuitres;
-  $('.sections').style.setProperty('--n', sansHuitres ? 5 : 6);
-  if (sansHuitres && SECTIONS[sectionActive]?.onglet === 'huitres') changerSection('aujourdhui');
+  const caches = ONGLETS_CACHES[t] || [];
+  for (const b of document.querySelectorAll('.sections [data-onglet]')) b.hidden = caches.includes(b.dataset.onglet);
+  $('.sections').style.setProperty('--n', 6 - caches.length);
+  if (caches.includes(SECTIONS[sectionActive]?.onglet)) changerSection('aujourdhui');
   else changerSection(sectionActive);
 }
 $('#type-etab').addEventListener('change', async (e) => {
