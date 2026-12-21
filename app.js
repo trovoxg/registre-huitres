@@ -41,6 +41,13 @@ function ouvrirBase() {
 }
 function tx(mode, fn, nomStore = 'lots') {
   return new Promise((ok, ko) => {
+    // Abonnement fermé : plus de nouvelles écritures. La lecture et le rapport PDF
+    // restent ouverts — le registre est un document légal, il reste à eux.
+    if (mode === 'readwrite' && typeof accesOuvert === 'function' && !accesOuvert()) {
+      if (typeof ouvrirAbo === 'function') ouvrirAbo();
+      ko(new Error('abonnement'));
+      return;
+    }
     const t = db.transaction(nomStore, mode);
     const store = t.objectStore(nomStore);
     // En écriture, on note ce qui change pour l'envoyer à l'équipe (sync.js).

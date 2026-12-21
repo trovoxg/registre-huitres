@@ -142,6 +142,7 @@ async function synchroniser() {
       garderFile(apres);
       recus += await appliquer(rep.changements, apres);
       localStorage.setItem('syncCurseur', JSON.stringify(rep.curseur));
+      if (rep.abonnement && typeof garderAbo === 'function') garderAbo(rep.abonnement);
       if (rep.nom !== info.nom) garderEquipe({ ...info, nom: rep.nom });
       horsLigne = false;
       localStorage.setItem('syncDerniere', String(Date.now()));
@@ -238,6 +239,7 @@ $('#form-equipe').addEventListener('submit', async (e) => {
     if (actionEquipe.type === 'creer') {
       const r = await appel('/cuisine', { nom: localStorage.getItem('nomResto') || '' }, null);
       info = { cuisine: r.cuisine, cle: r.cle, nom: r.nom };
+      if (r.abonnement && typeof garderAbo === 'function') garderAbo(r.abonnement);
     } else {
       info = { cuisine: actionEquipe.cuisine, cle: actionEquipe.cle, nom: actionEquipe.nom };
     }

@@ -15,10 +15,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
+<div class="bandeau-abo" id="bandeau-abo" role="status" hidden></div>
 <header class="top">
   <div class="top-ligne">
   <p id="date-du-jour" class="date-jour"><span id="date-texte"></span><span id="heure-du-jour" class="heure"></span></p>
@@ -588,6 +589,7 @@
   </label>
   <div class="boutons col">
     <button id="exp-rapport" class="primaire">Rapport complet pour l'inspecteur (PDF)</button>
+    <button id="btn-abo" type="button" class="ghost">Abonnement</button>
   </div>
   <p class="aide petit-texte">Huîtres, températures, refroidissements et livraisons dans un seul document, avec une page résumé.</p>
   <div id="export-section">
@@ -724,6 +726,20 @@
   </form>
 </dialog>
 
+<!-- Abonnement -->
+<dialog id="dlg-abo" class="petit-dlg">
+  <h2>Abonnement</h2>
+  <p class="aide" id="abo-etat"></p>
+  <ul class="abo-offres" id="abo-offres"></ul>
+  <p class="aide petit-texte">Prix en dollars canadiens, taxes en sus. Sans contrat : vous arrêtez quand vous voulez. Le paiement se fait sur la page sécurisée de Stripe — aucun numéro de carte ne passe par Cuisto.</p>
+  <p class="aide petit-texte">Même sans abonnement, votre registre reste lisible et le rapport PDF fonctionne toujours. C'est votre document.</p>
+  <div class="boutons col">
+    <button id="abo-creer" type="button" class="primaire" hidden>Créer mon établissement</button>
+    <button id="abo-portail" type="button" class="ghost" hidden>Gérer ma carte et mes factures</button>
+    <button type="button" class="ghost" data-fermer>Fermer</button>
+  </div>
+</dialog>
+
 <dialog id="dlg-regles" class="petit-dlg">
   <h2>D'où vient la règle des 90 jours</h2>
   <p>Selon le gouvernement canadien (ACIA), l'étiquette des huîtres en écaille doit indiquer la <b>date de transformation</b> et le <b>lieu de récolte</b> (Règlement sur la salubrité des aliments au Canada, art. 262).</p>
@@ -740,12 +756,13 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=29"></script>
-<script src="resto.js?v=29"></script>
-<script src="cuisine.js?v=29"></script>
-<script src="extras.js?v=29"></script>
-<script src="vaccins.js?v=29"></script>
-<script src="options.js?v=29"></script>
-<script src="sync.js?v=29"></script>
+<script src="app.js?v=30"></script>
+<script src="resto.js?v=30"></script>
+<script src="cuisine.js?v=30"></script>
+<script src="extras.js?v=30"></script>
+<script src="vaccins.js?v=30"></script>
+<script src="options.js?v=30"></script>
+<script src="sync.js?v=30"></script>
+<script src="abo.js?v=30"></script>
 </body>
 </html>

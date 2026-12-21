@@ -777,3 +777,29 @@ body[data-etab="pharmacie"] .sans-vaccins { display: none; }
     var(--jauge-ko) var(--seuil) 100%);
 }
 .jauge.jauge-plage .repere-bas { position: absolute; top: 9px; width: 2px; height: 16px; margin-left: -1px; background: var(--doux); border-radius: 2px; left: var(--plancher); }
+
+/* ---------- Abonnement ---------- */
+.bandeau-abo {
+  display: flex; align-items: center; gap: .75rem;
+  padding: .6rem calc(env(safe-area-inset-left) + 1rem) .6rem calc(env(safe-area-inset-right) + 1rem);
+  background: var(--nacre); border-bottom: 1px solid var(--ligne);
+  font-size: .86rem; line-height: 1.35;
+}
+.bandeau-abo.urgent { background: var(--fond-alerte); border-bottom-color: var(--bord-rouge); }
+.bandeau-abo > span { flex: 1; min-width: 0; }
+.bandeau-bouton {
+  flex: none; padding: .38rem .8rem; border-radius: 999px;
+  border: 1px solid var(--bouton); background: var(--bouton); color: var(--glace);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.bandeau-bouton:hover { opacity: .88; }
+
+.abo-offres { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .6rem; }
+.abo-offres li {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .15rem .9rem;
+  padding: .85rem 1rem; border: 1px solid var(--ligne); border-radius: 14px; background: var(--nacre);
+}
+.abo-offres b { grid-column: 1; font-size: 1rem; }
+.abo-offres .abo-prix { grid-column: 1; font-variant-numeric: tabular-nums; font-weight: 600; }
+.abo-offres .abo-note { grid-column: 1; color: var(--doux); font-size: .84rem; }
+.abo-offres button { grid-column: 2; grid-row: 1 / 4; }
