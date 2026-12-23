@@ -7,7 +7,7 @@
 const API = 'https://cuisto-api.cuisto-api.workers.dev';
 
 function equipe() { try { return JSON.parse(localStorage.getItem('equipe')); } catch { return null; } }
-function garderEquipe(e) { if (e) localStorage.setItem('equipe', JSON.stringify(e)); else localStorage.removeItem('equipe'); }
+function garderEquipe(e) { if (e) localStorage.setItem('equipe', JSON.stringify(e)); else { localStorage.removeItem('equipe'); localStorage.removeItem('abo'); } }
 function appareil() {
   let a = localStorage.getItem('appareil');
   if (!a) { a = nouvelId(); localStorage.setItem('appareil', a); }
@@ -146,6 +146,12 @@ async function synchroniser() {
       if (rep.nom !== info.nom) garderEquipe({ ...info, nom: rep.nom });
       horsLigne = false;
       localStorage.setItem('syncDerniere', String(Date.now()));
+      // Abonnement fermé : le serveur n'a rien pris. On remet tout en file pour plus tard.
+      if (rep.refuse) {
+        for (const c of envoi) apres[`${c.s}/${c.id}`] = Math.max(apres[`${c.s}/${c.id}`] || 0, c.t);
+        garderFile(apres);
+        if (!rep.plus) break;
+      }
       if (!rep.plus && !Object.keys(apres).length) break;
     }
   } catch (e) {
@@ -162,17 +168,21 @@ async function synchroniser() {
   }
 }
 
-function toutMettreEnFile() {
+// arrivee : on entre dans un établissement qui existe déjà. Ses réglages (frigos, nom, listes)
+// gagnent sur ceux de ce téléphone.
+function toutMettreEnFile(arrivee = false) {
   // Au départ, tout ce qui est déjà dans ce téléphone part dans le registre de l'équipe.
   return (async () => {
     const f = fileAttente(), t = Date.now();
     for (const s of STORES) for (const x of await tx('readonly', (st) => st.getAll(), s)) f[`${s}/${x.id}`] = f[`${s}/${x.id}`] || t;
-    for (const k of REGLAGES) if (localStorage.getItem(k) != null) f[`reglages/${k}`] = f[`reglages/${k}`] || t;
+    for (const k of REGLAGES) if (localStorage.getItem(k) != null) f[`reglages/${k}`] = f[`reglages/${k}`] || (arrivee ? 1 : t);
     garderFile(f);
   })();
 }
 
 function quitterEquipe() {
+  const info = equipe();
+  if (info?.jeton) appel('/compte/deconnexion', { jeton: info.jeton }, info).catch(() => {});
   if (localStorage.getItem('alertes') === '1' && typeof arreterAlertes === 'function') arreterAlertes(equipe());
   garderEquipe(null);
   for (const k of ['syncFile', 'syncCurseur', 'syncDerniere']) _removeItem.call(localStorage, k);
@@ -191,7 +201,11 @@ function majEquipe() {
   $('#txt-sauvegarde').textContent = info
     ? "Le registre est gardé dans ce téléphone et sur le serveur de Cuisto, pour toute l'équipe. Tu peux quand même faire une copie (photos comprises)."
     : "Tout est gardé seulement dans ce téléphone. Fais une copie de temps en temps (photos comprises). Sur iPhone, choisis « Enregistrer dans Fichiers » (iCloud Drive) ou envoie-la-toi par courriel. L'écran Aujourd'hui te le rappelle.";
+  $('#cpt-gerer').hidden = !info?.jeton;
+  $('#eq-couper').hidden = !info?.jeton;
   if (!info) return;
+  $('#cpt-qui').textContent = info.jeton ? `Connecté avec ${info.courriel}.` : '';
+  $('#eq-quitter').textContent = info.jeton ? 'Me déconnecter de ce téléphone' : "Quitter l'équipe sur ce téléphone";
   const prenom = localStorage.getItem('prenom');
   const derniere = Number(localStorage.getItem('syncDerniere'));
   const attente = Object.keys(fileAttente()).length;
@@ -215,15 +229,12 @@ async function inviter() {
   catch { $('#eq-lien').value = lien; $('#eq-lien').hidden = false; $('#eq-lien').select(); }
 }
 
-let actionEquipe = null;   // { type: 'creer' } ou { type: 'rejoindre', cuisine, cle, nom }
+let actionEquipe = null;   // { cuisine, cle, nom }
 function ouvrirEquipe(action) {
   actionEquipe = action;
-  const rejoindre = action.type === 'rejoindre';
-  $('#eq-titre').textContent = rejoindre ? `Rejoindre ${action.nom || "l'équipe"}` : 'Partager avec mon équipe';
-  $('#eq-texte').textContent = rejoindre
-    ? "Tu vas voir et remplir le même registre que le reste de l'équipe. Ce qui est déjà dans ce téléphone sera ajouté au registre de l'équipe."
-    : "Le registre de ce téléphone sera partagé. Ensuite, tu envoies un lien d'invitation à chaque personne de ton équipe.";
-  $('#eq-ok').textContent = rejoindre ? 'Rejoindre' : 'Continuer';
+  $('#eq-titre').textContent = `Rejoindre ${action.nom || "l'équipe"}`;
+  $('#eq-texte').textContent = "Tu vas voir et remplir le même registre que le reste de l'équipe. Ce qui est déjà dans ce téléphone sera ajouté au registre de l'équipe.";
+  $('#eq-ok').textContent = 'Rejoindre';
   $('#eq-prenom').value = localStorage.getItem('prenom') || '';
   $('#dlg-equipe').showModal();
 }
@@ -235,25 +246,17 @@ $('#form-equipe').addEventListener('submit', async (e) => {
   const bouton = $('#eq-ok');
   bouton.disabled = true;
   try {
-    let info;
-    if (actionEquipe.type === 'creer') {
-      const r = await appel('/cuisine', { nom: localStorage.getItem('nomResto') || '' }, null);
-      info = { cuisine: r.cuisine, cle: r.cle, nom: r.nom };
-      if (r.abonnement && typeof garderAbo === 'function') garderAbo(r.abonnement);
-    } else {
-      info = { cuisine: actionEquipe.cuisine, cle: actionEquipe.cle, nom: actionEquipe.nom };
-    }
+    const info = { cuisine: actionEquipe.cuisine, cle: actionEquipe.cle, nom: actionEquipe.nom };
     _setItem.call(localStorage, 'prenom', prenom);
     for (const k of ['syncFile', 'syncCurseur', 'syncDerniere']) _removeItem.call(localStorage, k);
+    if (info.nom) _setItem.call(localStorage, 'nomResto', info.nom);   // le nom de l'établissement gagne
     garderEquipe(info);
-    await toutMettreEnFile();
+    await toutMettreEnFile(true);
     $('#dlg-equipe').close();
     majEquipe();
-    toast(actionEquipe.type === 'creer' ? 'Registre partagé' : `Bienvenue dans l'équipe, ${prenom}`);
-    const creer = actionEquipe.type === 'creer';
+    toast(`Bienvenue dans l'équipe, ${prenom}`);
     actionEquipe = null;
     await synchroniser();
-    if (creer) inviter();
   } catch {
     alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie.");
   } finally {
@@ -261,20 +264,20 @@ $('#form-equipe').addEventListener('submit', async (e) => {
   }
 });
 
-$('#eq-creer').addEventListener('click', () => { $('#dlg-menu').close(); ouvrirEquipe({ type: 'creer' }); });
+$('#eq-creer').addEventListener('click', () => ouvrirCompte('creer', inviter));
 $('#eq-inviter').addEventListener('click', inviter);
 $('#eq-couper').addEventListener('click', async () => {
   if (!confirm("Les autres téléphones n'auront plus accès au registre de l'équipe. Il faudra les inviter de nouveau. Continuer ?")) return;
   try {
     let endpoint = '';
     try { if (localStorage.getItem('alertes') === '1') endpoint = (await abonnementActuel())?.endpoint || ''; } catch { /* pas d'alertes ici */ }
-    const r = await appel('/cuisine/cle', { endpoint });
+    const r = await appel('/cuisine/cle', { endpoint, jeton: equipe().jeton });
     garderEquipe({ ...equipe(), cle: r.cle });
     toast('Accès coupé pour les autres téléphones');
-  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
+  } catch (e) { alert(e.statut === 403 ? 'Votre connexion a expiré. Déconnectez-vous, puis reconnectez-vous avec votre compte.' : "Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
 });
 $('#eq-quitter').addEventListener('click', () => {
-  if (!confirm("Ce téléphone ne recevra plus ce que l'équipe note. Ce qui est déjà dedans reste. Continuer ?")) return;
+  if (!confirm(estResponsable() ? 'Ce téléphone ne recevra plus le registre. Pour revenir, connectez-vous avec votre courriel et votre mot de passe. Continuer ?' : "Ce téléphone ne recevra plus ce que l'équipe note. Ce qui est déjà dedans reste. Continuer ?")) return;
   quitterEquipe();
   toast("Ce téléphone ne fait plus partie de l'équipe");
 });
@@ -291,7 +294,7 @@ async function verifierInvitation() {
   try {
     const r = await appel('/cuisine', undefined, { cuisine, cle });
     if (actuelle && !confirm(`Ce téléphone fait déjà partie de l'équipe ${actuelle.nom || ''}. La quitter pour rejoindre ${r.nom || 'cette équipe'} ?`)) return;
-    ouvrirEquipe({ type: 'rejoindre', cuisine, cle, nom: r.nom });
+    ouvrirEquipe({ cuisine, cle, nom: r.nom });
   } catch (e) {
     alert(e.statut === 401
       ? "Cette invitation ne marche plus. Demande un nouveau lien à la personne qui t'a invité."
@@ -301,6 +304,7 @@ async function verifierInvitation() {
 
 function demarrerSync() {
   majEquipe();
+  accueillir();   // compte.js
   verifierInvitation();
   planifierSync();
   setInterval(() => { if (document.visibilityState === 'visible') synchroniser(); }, 60_000);

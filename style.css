@@ -803,3 +803,9 @@ body[data-etab="pharmacie"] .sans-vaccins { display: none; }
 .abo-offres .abo-prix { grid-column: 1; font-variant-numeric: tabular-nums; font-weight: 600; }
 .abo-offres .abo-note { grid-column: 1; color: var(--doux); font-size: .84rem; }
 .abo-offres button { grid-column: 2; grid-row: 1 / 4; }
+
+/* ---------- Compte ---------- */
+.cpt-erreur { margin: 0 0 14px; padding: .7rem .9rem; border-radius: 12px; border: 1px solid var(--bord-rouge); background: var(--fond-alerte); font-size: .9rem; }
+#dlg-compte { max-height: 92svh; overflow-y: auto; }
+#dlg-compte [hidden] { display: none; }
+.petit-dlg label.case input[type="checkbox"] { width: 24px; height: 24px; min-height: 0; padding: 0; margin: 0; flex: none; }

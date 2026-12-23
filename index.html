@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -603,10 +603,14 @@
   <h3>Équipe</h3>
   <div id="equipe-off">
     <p class="aide">Pour l'instant, le registre est seulement dans ce téléphone. Partage-le avec ton équipe : chaque personne note sur son téléphone, et tout le monde voit le même registre.</p>
-    <div class="boutons col"><button id="eq-creer" class="primaire">Partager avec mon équipe</button></div>
+    <div class="boutons col"><button id="eq-creer" class="primaire">Créer mon compte et partager</button><button id="eq-connexion" class="ghost">J'ai déjà un compte</button></div>
   </div>
   <div id="equipe-on" hidden>
     <p class="aide" id="eq-etat"></p>
+    <div id="cpt-gerer" hidden>
+      <p class="aide" id="cpt-qui"></p>
+      <div class="boutons col"><button id="cpt-changer" class="ghost">Changer mon mot de passe</button></div>
+    </div>
     <input id="eq-lien" readonly hidden aria-label="Lien d'invitation à copier">
     <div class="boutons col">
       <button id="eq-inviter" class="primaire">Inviter quelqu'un</button>
@@ -726,6 +730,48 @@
   </form>
 </dialog>
 
+<!-- Compte du responsable -->
+<dialog id="dlg-compte" class="petit-dlg">
+  <h2 id="cpt-titre">Bienvenue sur Cuisto</h2>
+  <div id="cpt-accueil">
+    <p class="aide">Vos registres au même endroit, prêts à montrer. Le compte est pour le responsable de l'établissement : 30 jours gratuits, sans carte.</p>
+    <div class="boutons col">
+      <button type="button" id="cpt-creer" class="primaire">Créer mon compte</button>
+      <button type="button" id="cpt-connexion">Me connecter</button>
+      <button type="button" id="cpt-plus-tard" class="ghost" data-fermer>Regarder d'abord, sans compte</button>
+    </div>
+    <p class="aide petit-texte">Vous êtes employé ? Pas besoin de compte : ouvrez le lien d'invitation envoyé par votre responsable.</p>
+  </div>
+  <form id="form-compte" hidden>
+    <p class="aide" id="cpt-essai">30 jours gratuits, sans carte. Ce que vous avez déjà noté dans ce téléphone est conservé.</p>
+    <label id="cpt-l-nom">Nom de l'établissement
+      <input id="cpt-nom" autocomplete="organization" maxlength="80" required>
+    </label>
+    <label id="cpt-l-prenom">Votre prénom
+      <input id="cpt-prenom" autocomplete="given-name" maxlength="30" required>
+    </label>
+    <label id="cpt-l-courriel">Courriel
+      <input id="cpt-courriel" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200" required>
+    </label>
+    <label id="cpt-l-ancien">Mot de passe actuel
+      <input id="cpt-ancien" type="password" autocomplete="current-password" required>
+    </label>
+    <label id="cpt-l-mdp"><span id="cpt-mdp-texte">Mot de passe</span>
+      <input id="cpt-mdp" type="password" maxlength="200" required aria-describedby="cpt-aide-mdp">
+    </label>
+    <p class="aide petit-texte" id="cpt-aide-mdp">Au moins 10 caractères. Quelques mots faciles à retenir font très bien l'affaire.</p>
+    <label class="case"><input id="cpt-voir" type="checkbox"> Afficher le mot de passe</label>
+    <label class="case" id="cpt-l-accepte"><input id="cpt-accepte" type="checkbox" required> <span>J'accepte les <a href="https://cuistoapp.ca/conditions/" target="_blank" rel="noopener">conditions</a> et la <a href="https://cuistoapp.ca/confidentialite/" target="_blank" rel="noopener">politique de confidentialité</a></span></label>
+    <p class="cpt-erreur" id="cpt-erreur" role="alert" hidden></p>
+    <div class="boutons col">
+      <button type="submit" class="primaire" id="cpt-ok">Créer mon compte</button>
+      <button type="button" id="cpt-autre" class="ghost">J'ai déjà un compte</button>
+      <button type="button" class="ghost" data-fermer>Fermer</button>
+    </div>
+    <p class="aide petit-texte" id="cpt-oubli">Mot de passe oublié ? Écrivez à <a href="mailto:info@cuistoapp.ca">info@cuistoapp.ca</a> depuis le courriel de votre compte.</p>
+  </form>
+</dialog>
+
 <!-- Abonnement -->
 <dialog id="dlg-abo" class="petit-dlg">
   <h2>Abonnement</h2>
@@ -734,7 +780,6 @@
   <p class="aide petit-texte">Prix en dollars canadiens, taxes en sus. Sans contrat : vous arrêtez quand vous voulez. Le paiement se fait sur la page sécurisée de Stripe — aucun numéro de carte ne passe par Cuisto.</p>
   <p class="aide petit-texte">Même sans abonnement, votre registre reste lisible et le rapport PDF fonctionne toujours. C'est votre document.</p>
   <div class="boutons col">
-    <button id="abo-creer" type="button" class="primaire" hidden>Créer mon établissement</button>
     <button id="abo-portail" type="button" class="ghost" hidden>Gérer ma carte et mes factures</button>
     <button type="button" class="ghost" data-fermer>Fermer</button>
   </div>
@@ -756,13 +801,14 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=30"></script>
-<script src="resto.js?v=30"></script>
-<script src="cuisine.js?v=30"></script>
-<script src="extras.js?v=30"></script>
-<script src="vaccins.js?v=30"></script>
-<script src="options.js?v=30"></script>
-<script src="sync.js?v=30"></script>
-<script src="abo.js?v=30"></script>
+<script src="app.js?v=31"></script>
+<script src="resto.js?v=31"></script>
+<script src="cuisine.js?v=31"></script>
+<script src="extras.js?v=31"></script>
+<script src="vaccins.js?v=31"></script>
+<script src="options.js?v=31"></script>
+<script src="sync.js?v=31"></script>
+<script src="abo.js?v=31"></script>
+<script src="compte.js?v=31"></script>
 </body>
 </html>

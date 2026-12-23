@@ -1,0 +1,133 @@
+'use strict';
+/* Compte du responsable : un courriel et un mot de passe.
+   Il sert à retrouver l'établissement sur un autre téléphone, à payer et à gérer les accès.
+   Les employés n'en ont pas besoin : ils entrent par le lien d'invitation. */
+
+const estResponsable = () => !!equipe()?.jeton;
+
+// Le mot de passe ne quitte jamais ce téléphone : on envoie seulement le résultat d'un long calcul.
+async function preparerMdp(courriel, mdp) {
+  const enc = new TextEncoder();
+  const cle = await crypto.subtle.importKey('raw', enc.encode(mdp.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', iterations: 600_000, salt: enc.encode(`cuisto:${courriel.trim().toLowerCase()}`) }, cle, 256,
+  );
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const MESSAGES_COMPTE = {
+  'courriel-pris': 'Un compte existe déjà avec ce courriel. Touchez « Me connecter ».',
+  identifiants: 'Le courriel ou le mot de passe ne correspond pas.',
+  courriel: "Ce courriel n'a pas l'air complet. Vérifiez-le.",
+  'trop-essais': "Trop d'essais. Attendez une heure, puis réessayez.",
+};
+const messageCompte = (e) => MESSAGES_COMPTE[e.message]
+  || 'Impossible de joindre le serveur de Cuisto. Vérifiez votre connexion Internet et réessayez.';
+
+let modeCompte = 'accueil', apresCompte = null;
+function montrerCompte(mode, erreur = '') {
+  modeCompte = mode;
+  const creer = mode === 'creer', connexion = mode === 'connexion', mdp = mode === 'mdp';
+  $('#cpt-titre').textContent = creer ? 'Créer mon compte' : connexion ? 'Me connecter' : mdp ? 'Changer le mot de passe' : 'Bienvenue sur Cuisto';
+  $('#cpt-accueil').hidden = mode !== 'accueil';
+  $('#form-compte').hidden = mode === 'accueil';
+  for (const [id, visible] of [['nom', creer], ['prenom', creer || connexion], ['courriel', creer || connexion], ['ancien', mdp], ['accepte', creer]]) {
+    $(`#cpt-l-${id}`).hidden = !visible;
+    $(`#cpt-${id}`).disabled = !visible;   // un champ caché ne doit pas bloquer l'envoi
+  }
+  $('#cpt-mdp').autocomplete = connexion ? 'current-password' : 'new-password';
+  $('#cpt-mdp').minLength = connexion ? 1 : 10;
+  $('#cpt-mdp-texte').textContent = mdp ? 'Nouveau mot de passe' : 'Mot de passe';
+  $('#cpt-aide-mdp').hidden = connexion;
+  $('#cpt-oubli').hidden = !connexion;
+  $('#cpt-essai').hidden = !creer;
+  $('#cpt-ok').textContent = creer ? 'Créer mon compte' : connexion ? 'Me connecter' : 'Changer le mot de passe';
+  $('#cpt-autre').hidden = mdp;
+  $('#cpt-autre').textContent = creer ? "J'ai déjà un compte" : 'Créer un compte';
+  $('#cpt-erreur').textContent = erreur;
+  $('#cpt-erreur').hidden = !erreur;
+}
+function ouvrirCompte(mode = 'accueil', apres = null) {
+  apresCompte = apres;
+  $('#form-compte').reset();
+  $('#cpt-nom').value = localStorage.getItem('nomResto') || '';
+  $('#cpt-prenom').value = localStorage.getItem('prenom') || '';
+  const jours = joursLocaux();
+  $('#cpt-plus-tard').hidden = jours <= 0;
+  montrerCompte(mode);
+  for (const autre of ['#dlg-menu', '#dlg-abo']) if ($(autre).open) $(autre).close();
+  if (!$('#dlg-compte').open) $('#dlg-compte').showModal();
+}
+
+async function entrerEtablissement(r, prenom, nouveau) {
+  _setItem.call(localStorage, 'prenom', prenom);
+  if (r.nom) _setItem.call(localStorage, 'nomResto', r.nom);   // le nom de l'établissement gagne
+  for (const k of ['syncFile', 'syncCurseur', 'syncDerniere']) _removeItem.call(localStorage, k);
+  garderEquipe({ cuisine: r.cuisine, cle: r.cle, nom: r.nom, jeton: r.jeton, courriel: r.courriel });
+  garderAbo(r.abonnement);
+  await toutMettreEnFile(!nouveau);
+  majEquipe();
+  if ($('#nom-resto')) $('#nom-resto').value = localStorage.getItem('nomResto') || '';
+  if (typeof majMarque === 'function') majMarque();
+  synchroniser();
+}
+
+$('#form-compte').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const bouton = $('#cpt-ok'), texte = bouton.textContent;
+  const mdp = $('#cpt-mdp').value;
+  $('#cpt-erreur').hidden = true;
+  if (modeCompte !== 'connexion' && mdp.length < 10) {
+    $('#cpt-erreur').textContent = 'Le mot de passe doit avoir au moins 10 caractères.';
+    $('#cpt-erreur').hidden = false;
+    return;
+  }
+  bouton.disabled = true;
+  bouton.textContent = 'Un instant…';
+  try {
+    if (modeCompte === 'mdp') {
+      const { courriel, jeton } = equipe();
+      await appel('/compte/mdp', { jeton, ancien: await preparerMdp(courriel, $('#cpt-ancien').value), nouveau: await preparerMdp(courriel, mdp) });
+      $('#dlg-compte').close();
+      toast('Mot de passe changé');
+      return;
+    }
+    const creer = modeCompte === 'creer';
+    const courriel = $('#cpt-courriel').value.trim(), prenom = $('#cpt-prenom').value.trim();
+    const corps = { courriel, mdp: await preparerMdp(courriel, mdp) };
+    if (creer) Object.assign(corps, { nom: $('#cpt-nom').value.trim(), accepte: $('#cpt-accepte').checked });
+    const r = await appel(creer ? '/compte' : '/compte/connexion', corps, null);
+    await entrerEtablissement(r, prenom, creer);
+    $('#dlg-compte').close();
+    toast(creer ? 'Compte créé. Votre essai de 30 jours commence.' : `Bonjour ${prenom}`);
+    const suite = apresCompte;
+    apresCompte = null;
+    if (suite) suite();
+  } catch (err) {
+    let message = messageCompte(err);
+    if (modeCompte === 'mdp' && err.message === 'identifiants') message = "L'ancien mot de passe ne correspond pas.";
+    if (err.message === 'responsable') message = 'Votre connexion a expiré. Quittez puis reconnectez-vous avec votre compte.';
+    $('#cpt-erreur').textContent = message;
+    $('#cpt-erreur').hidden = false;
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = texte;
+  }
+});
+
+$('#cpt-creer').addEventListener('click', () => montrerCompte('creer'));
+$('#cpt-connexion').addEventListener('click', () => montrerCompte('connexion'));
+$('#cpt-autre').addEventListener('click', () => montrerCompte(modeCompte === 'creer' ? 'connexion' : 'creer'));
+$('#cpt-voir').addEventListener('change', (e) => {
+  for (const id of ['#cpt-mdp', '#cpt-ancien']) $(id).type = e.target.checked ? 'text' : 'password';
+});
+$('#cpt-changer').addEventListener('click', () => ouvrirCompte('mdp'));
+$('#eq-connexion').addEventListener('click', () => ouvrirCompte('connexion'));
+
+// Première ouverture : on propose le compte, sans l'imposer tout de suite.
+function accueillir() {
+  if (equipe() || localStorage.getItem('accueilVu')) return;
+  if (/^#rejoindre=/.test(location.hash)) return;
+  localStorage.setItem('accueilVu', '1');
+  ouvrirCompte('accueil');
+}
