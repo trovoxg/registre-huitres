@@ -18,14 +18,6 @@ const OFFRES_ABO = {
 };
 const offresAbo = () => OFFRES_ABO[typeof typeEtab === 'function' ? typeEtab() : 'resto'] || OFFRES_ABO.defaut;
 
-/* ---------- Sans compte : 7 jours pour voir ---------- */
-const JOURS_SANS_COMPTE = 7;
-function joursLocaux() {
-  let debut = Number(localStorage.getItem('debutLocal'));
-  if (!debut) { debut = Date.now(); localStorage.setItem('debutLocal', String(debut)); }
-  return Math.max(0, Math.ceil((debut + JOURS_SANS_COMPTE * JOUR_MS - Date.now()) / JOUR_MS));
-}
-
 /* ---------- Ce que le serveur nous a dit la dernière fois ---------- */
 function abo() { try { return JSON.parse(localStorage.getItem('abo')); } catch { return null; } }
 function garderAbo(a) {
@@ -37,7 +29,7 @@ function garderAbo(a) {
 // Tant qu'on n'a jamais parlé au serveur, on laisse travailler : personne ne doit se
 // faire bloquer par une mauvaise connexion le matin d'une inspection.
 function accesOuvert() {
-  if (!equipe()) return joursLocaux() > 0;
+  if (!equipe()) return false;   // sans compte ni invitation, on peut seulement lire
   const a = abo();
   if (!a) return true;
   if (a.ouvert) return true;
@@ -71,11 +63,7 @@ function remplirBandeau(b, texte, bouton, action, urgent) {
   b.hidden = false;
 }
 function bandeauSansCompte(b) {
-  const j = joursLocaux();
-  remplirBandeau(b, j
-    ? `Sans compte : encore ${j} jour${j > 1 ? 's' : ''}. Créez-le pour 30 jours gratuits.`
-    : "Créez votre compte pour continuer à noter. 30 jours gratuits, sans carte.",
-  'Créer', () => ouvrirCompte('creer'), j === 0);
+  remplirBandeau(b, 'Créez votre compte pour commencer à noter. 30 jours gratuits, sans carte.', 'Créer', () => ouvrirCompte('creer'), false);
 }
 function majBandeauAbo() {
   const b = $('#bandeau-abo');
@@ -107,7 +95,7 @@ function majBandeauAbo() {
 
 /* ---------- Le panneau d'abonnement ---------- */
 function ouvrirAbo() {
-  if (!equipe()) { ouvrirCompte(joursLocaux() ? 'accueil' : 'creer'); return; }
+  if (!equipe()) { ouvrirCompte('accueil'); return; }
   const a = abo(), chef = estResponsable();
   const d = $('#dlg-abo');
   if (!d) return;

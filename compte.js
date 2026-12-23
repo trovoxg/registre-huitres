@@ -52,8 +52,6 @@ function ouvrirCompte(mode = 'accueil', apres = null) {
   $('#form-compte').reset();
   $('#cpt-nom').value = localStorage.getItem('nomResto') || '';
   $('#cpt-prenom').value = localStorage.getItem('prenom') || '';
-  const jours = joursLocaux();
-  $('#cpt-plus-tard').hidden = jours <= 0;
   montrerCompte(mode);
   for (const autre of ['#dlg-menu', '#dlg-abo']) if ($(autre).open) $(autre).close();
   if (!$('#dlg-compte').open) $('#dlg-compte').showModal();
@@ -124,10 +122,9 @@ $('#cpt-voir').addEventListener('change', (e) => {
 $('#cpt-changer').addEventListener('click', () => ouvrirCompte('mdp'));
 $('#eq-connexion').addEventListener('click', () => ouvrirCompte('connexion'));
 
-// Première ouverture : on propose le compte, sans l'imposer tout de suite.
+// Sans compte ni invitation, on accueille à chaque ouverture.
 function accueillir() {
-  if (equipe() || localStorage.getItem('accueilVu')) return;
+  if (equipe()) return;
   if (/^#rejoindre=/.test(location.hash)) return;
-  localStorage.setItem('accueilVu', '1');
   ouvrirCompte('accueil');
 }
