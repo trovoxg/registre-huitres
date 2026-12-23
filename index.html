@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -744,6 +744,7 @@
   </div>
   <form id="form-compte" hidden>
     <p class="aide" id="cpt-essai">30 jours gratuits, sans carte. Ce que vous avez déjà noté dans ce téléphone est conservé.</p>
+    <p class="aide" id="cpt-explique" hidden></p>
     <fieldset id="cpt-l-type" class="cpt-types">
       <legend>Quel est votre établissement ?</legend>
       <label><input type="radio" name="cpt-type" value="resto" required><span>Restaurant ou bar</span></label>
@@ -761,6 +762,9 @@
     <label id="cpt-l-courriel">Courriel
       <input id="cpt-courriel" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200" required>
     </label>
+    <label id="cpt-l-code">Code reçu par courriel
+      <input id="cpt-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" pattern="[0-9 ]{8,}" title="Les 8 chiffres du courriel" required>
+    </label>
     <label id="cpt-l-ancien">Mot de passe actuel
       <input id="cpt-ancien" type="password" autocomplete="current-password" required>
     </label>
@@ -768,15 +772,15 @@
       <input id="cpt-mdp" type="password" maxlength="200" required aria-describedby="cpt-aide-mdp">
     </label>
     <p class="aide petit-texte" id="cpt-aide-mdp">Au moins 10 caractères. Quelques mots faciles à retenir font très bien l'affaire.</p>
-    <label class="case"><input id="cpt-voir" type="checkbox"> Afficher le mot de passe</label>
+    <label class="case" id="cpt-l-voir"><input id="cpt-voir" type="checkbox"> Afficher le mot de passe</label>
     <label class="case" id="cpt-l-accepte"><input id="cpt-accepte" type="checkbox" required> <span>J'accepte les <a href="https://cuistoapp.ca/conditions/" target="_blank" rel="noopener">conditions</a> et la <a href="https://cuistoapp.ca/confidentialite/" target="_blank" rel="noopener">politique de confidentialité</a></span></label>
     <p class="cpt-erreur" id="cpt-erreur" role="alert" hidden></p>
     <div class="boutons col">
       <button type="submit" class="primaire" id="cpt-ok">Créer mon compte</button>
+      <button type="button" id="cpt-oubli" class="ghost" hidden>Mot de passe oublié ?</button>
       <button type="button" id="cpt-autre" class="ghost">J'ai déjà un compte</button>
       <button type="button" class="ghost" data-fermer>Fermer</button>
     </div>
-    <p class="aide petit-texte" id="cpt-oubli">Mot de passe oublié ? Écrivez à <a href="mailto:info@cuistoapp.ca">info@cuistoapp.ca</a> depuis le courriel de votre compte.</p>
   </form>
 </dialog>
 
@@ -809,14 +813,14 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=33"></script>
-<script src="resto.js?v=33"></script>
-<script src="cuisine.js?v=33"></script>
-<script src="extras.js?v=33"></script>
-<script src="vaccins.js?v=33"></script>
-<script src="options.js?v=33"></script>
-<script src="sync.js?v=33"></script>
-<script src="abo.js?v=33"></script>
-<script src="compte.js?v=33"></script>
+<script src="app.js?v=34"></script>
+<script src="resto.js?v=34"></script>
+<script src="cuisine.js?v=34"></script>
+<script src="extras.js?v=34"></script>
+<script src="vaccins.js?v=34"></script>
+<script src="options.js?v=34"></script>
+<script src="sync.js?v=34"></script>
+<script src="abo.js?v=34"></script>
+<script src="compte.js?v=34"></script>
 </body>
 </html>
