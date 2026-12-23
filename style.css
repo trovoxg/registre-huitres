@@ -809,3 +809,11 @@ body[data-etab="pharmacie"] .sans-vaccins { display: none; }
 #dlg-compte { max-height: 92svh; overflow-y: auto; }
 #dlg-compte [hidden] { display: none; }
 .petit-dlg label.case input[type="checkbox"] { width: 24px; height: 24px; min-height: 0; padding: 0; margin: 0; flex: none; }
+.cpt-types { border: 0; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cpt-types legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; padding: 0; }
+.petit-dlg .cpt-types label { position: relative; margin: 0; }
+.petit-dlg .cpt-types label:first-of-type { grid-column: 1 / -1; }
+.petit-dlg .cpt-types input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.cpt-types span { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 52px; padding: 8px 10px; border: 1px solid var(--ligne); border-radius: 12px; font-size: .92rem; line-height: 1.25; }
+.cpt-types input:checked + span { background: var(--bouton); color: var(--glace); border-color: var(--bouton); }
+.cpt-types input:focus-visible + span { outline: 3px solid var(--abysse-2); outline-offset: 2px; }

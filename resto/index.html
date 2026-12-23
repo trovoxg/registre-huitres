@@ -20,6 +20,8 @@
   // La porte des restaurants. Elle relâche le verrou : le menu Type d'établissement
   // redevient disponible, pour les résidences, les CPE et les traiteurs.
   try {
+    // Déjà dans un établissement : on ne change rien à son type.
+    if (localStorage.getItem('equipe')) throw 0;
     localStorage.removeItem('etabVerrouille');
     localStorage.setItem('typeEtab', 'resto');
   } catch { /* rien à faire */ }

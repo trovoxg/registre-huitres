@@ -249,6 +249,7 @@ $('#form-equipe').addEventListener('submit', async (e) => {
     const info = { cuisine: actionEquipe.cuisine, cle: actionEquipe.cle, nom: actionEquipe.nom };
     _setItem.call(localStorage, 'prenom', prenom);
     for (const k of ['syncFile', 'syncCurseur', 'syncDerniere']) _removeItem.call(localStorage, k);
+    deverrouillerEtab();
     if (info.nom) _setItem.call(localStorage, 'nomResto', info.nom);   // le nom de l'établissement gagne
     garderEquipe(info);
     await toutMettreEnFile(true);

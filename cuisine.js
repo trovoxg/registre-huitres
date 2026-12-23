@@ -215,6 +215,8 @@ const CHAUDS_TYPE = {
 // qui ouvre son adresse ne doit jamais retomber dans le registre de cuisine.
 const TYPES_ETAB = ['resto', 'rpa', 'cpe', 'traiteur', 'pharmacie'];
 const etabVerrouille = () => {
+  // Dans un établissement, c'est son type qui compte, pas la page visitée un jour sur ce téléphone.
+  if (typeof equipe === 'function' && equipe()) return '';
   const v = localStorage.getItem('etabVerrouille') || '';
   return TYPES_ETAB.includes(v) ? v : '';
 };
@@ -227,7 +229,7 @@ function deverrouillerEtab() { localStorage.removeItem('etabVerrouille'); }
 // L'adresse peut aussi le dire directement : /?etab=pharmacie (start_url du raccourci).
 (() => {
   const q = new URLSearchParams(location.search).get('etab');
-  if (q) verrouillerEtab(q);
+  if (q && !localStorage.getItem('equipe')) verrouillerEtab(q);
 })();
 const typeEtab = () => etabVerrouille() || localStorage.getItem('typeEtab') || 'resto';
 const SANS_LISTE_CUISINE = ['pharmacie'];   // ces établissements n'ont pas de tâches de cuisine

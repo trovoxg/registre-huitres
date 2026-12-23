@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -744,6 +744,14 @@
   </div>
   <form id="form-compte" hidden>
     <p class="aide" id="cpt-essai">30 jours gratuits, sans carte. Ce que vous avez déjà noté dans ce téléphone est conservé.</p>
+    <fieldset id="cpt-l-type" class="cpt-types">
+      <legend>Quel est votre établissement ?</legend>
+      <label><input type="radio" name="cpt-type" value="resto" required><span>Restaurant ou bar</span></label>
+      <label><input type="radio" name="cpt-type" value="traiteur" required><span>Traiteur</span></label>
+      <label><input type="radio" name="cpt-type" value="pharmacie" required><span>Pharmacie ou clinique</span></label>
+      <label><input type="radio" name="cpt-type" value="rpa" required><span>Résidence pour aînés</span></label>
+      <label><input type="radio" name="cpt-type" value="cpe" required><span>CPE ou garderie</span></label>
+    </fieldset>
     <label id="cpt-l-nom">Nom de l'établissement
       <input id="cpt-nom" autocomplete="organization" maxlength="80" required>
     </label>
@@ -801,14 +809,14 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=32"></script>
-<script src="resto.js?v=32"></script>
-<script src="cuisine.js?v=32"></script>
-<script src="extras.js?v=32"></script>
-<script src="vaccins.js?v=32"></script>
-<script src="options.js?v=32"></script>
-<script src="sync.js?v=32"></script>
-<script src="abo.js?v=32"></script>
-<script src="compte.js?v=32"></script>
+<script src="app.js?v=33"></script>
+<script src="resto.js?v=33"></script>
+<script src="cuisine.js?v=33"></script>
+<script src="extras.js?v=33"></script>
+<script src="vaccins.js?v=33"></script>
+<script src="options.js?v=33"></script>
+<script src="sync.js?v=33"></script>
+<script src="abo.js?v=33"></script>
+<script src="compte.js?v=33"></script>
 </body>
 </html>

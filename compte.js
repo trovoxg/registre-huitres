@@ -17,6 +17,7 @@ async function preparerMdp(courriel, mdp) {
 
 const MESSAGES_COMPTE = {
   'courriel-pris': 'Un compte existe déjà avec ce courriel. Touchez « Me connecter ».',
+  type: "Choisissez votre type d'établissement en haut.",
   identifiants: 'Le courriel ou le mot de passe ne correspond pas.',
   courriel: "Ce courriel n'a pas l'air complet. Vérifiez-le.",
   'trop-essais': "Trop d'essais. Attendez une heure, puis réessayez.",
@@ -35,6 +36,8 @@ function montrerCompte(mode, erreur = '') {
     $(`#cpt-l-${id}`).hidden = !visible;
     $(`#cpt-${id}`).disabled = !visible;   // un champ caché ne doit pas bloquer l'envoi
   }
+  $('#cpt-l-type').hidden = !creer;
+  $('#cpt-l-type').disabled = !creer;
   $('#cpt-mdp').autocomplete = connexion ? 'current-password' : 'new-password';
   $('#cpt-mdp').minLength = connexion ? 1 : 10;
   $('#cpt-mdp-texte').textContent = mdp ? 'Nouveau mot de passe' : 'Mot de passe';
@@ -57,7 +60,10 @@ function ouvrirCompte(mode = 'accueil', apres = null) {
   if (!$('#dlg-compte').open) $('#dlg-compte').showModal();
 }
 
-async function entrerEtablissement(r, prenom, nouveau) {
+async function entrerEtablissement(r, prenom, type) {
+  const nouveau = !!type;
+  deverrouillerEtab();
+  if (type) _setItem.call(localStorage, 'typeEtab', type);
   _setItem.call(localStorage, 'prenom', prenom);
   if (r.nom) _setItem.call(localStorage, 'nomResto', r.nom);   // le nom de l'établissement gagne
   for (const k of ['syncFile', 'syncCurseur', 'syncDerniere']) _removeItem.call(localStorage, k);
@@ -67,6 +73,8 @@ async function entrerEtablissement(r, prenom, nouveau) {
   majEquipe();
   if ($('#nom-resto')) $('#nom-resto').value = localStorage.getItem('nomResto') || '';
   if (typeof majMarque === 'function') majMarque();
+  appliquerType();
+  await rafraichirTout();
   synchroniser();
 }
 
@@ -94,8 +102,10 @@ $('#form-compte').addEventListener('submit', async (e) => {
     const courriel = $('#cpt-courriel').value.trim(), prenom = $('#cpt-prenom').value.trim();
     const corps = { courriel, mdp: await preparerMdp(courriel, mdp) };
     if (creer) Object.assign(corps, { nom: $('#cpt-nom').value.trim(), accepte: $('#cpt-accepte').checked });
+    const choix = creer ? $('input[name="cpt-type"]:checked') : null;
+    if (creer && !choix) throw new Error('type');
     const r = await appel(creer ? '/compte' : '/compte/connexion', corps, null);
-    await entrerEtablissement(r, prenom, creer);
+    await entrerEtablissement(r, prenom, choix?.value);
     $('#dlg-compte').close();
     toast(creer ? 'Compte créé. Votre essai de 30 jours commence.' : `Bonjour ${prenom}`);
     const suite = apresCompte;

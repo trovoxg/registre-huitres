@@ -20,6 +20,8 @@
   // La porte des pharmacies et des cliniques. Elle fige le mode avant d'ouvrir l'app,
   // pour que le frigo à vaccins soit là dès la première seconde.
   try {
+    // Déjà dans un établissement : on ne change rien à son type.
+    if (localStorage.getItem('equipe')) throw 0;
     localStorage.setItem('etabVerrouille', 'pharmacie');
     localStorage.setItem('typeEtab', 'pharmacie');
   } catch { /* navigation privée : le paramètre d'adresse prend le relais */ }
