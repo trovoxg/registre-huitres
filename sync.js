@@ -157,7 +157,7 @@ async function synchroniser() {
   } catch (e) {
     if (e.statut === 401) {
       quitterEquipe();
-      alert("Ce téléphone n'a plus accès au registre de l'équipe (l'accès a été coupé). Ce qui est déjà dedans reste. Demande une nouvelle invitation.");
+      alert("Ce téléphone n'a plus accès au registre de l'équipe (l'accès a été coupé). Ce qui est déjà dedans reste. Demandez une nouvelle invitation.");
     } else horsLigne = true;
   } finally {
     syncEnCours = false;
@@ -199,19 +199,20 @@ function majEquipe() {
   $('#equipe-off').hidden = !!info;
   $('#equipe-on').hidden = !info;
   $('#txt-sauvegarde').textContent = info
-    ? "Le registre est gardé dans ce téléphone et sur le serveur de Cuisto, pour toute l'équipe. Tu peux quand même faire une copie (photos comprises)."
-    : "Tout est gardé seulement dans ce téléphone. Fais une copie de temps en temps (photos comprises). Sur iPhone, choisis « Enregistrer dans Fichiers » (iCloud Drive) ou envoie-la-toi par courriel. L'écran Aujourd'hui te le rappelle.";
+    ? "Le registre est gardé dans ce téléphone et sur le serveur de Cuisto, pour toute l'équipe. Vous pouvez quand même faire une copie (photos comprises)."
+    : "Tout est gardé seulement dans ce téléphone. Faites une copie de temps en temps, photos comprises. Sur iPhone, choisissez « Enregistrer dans Fichiers ». L'écran Aujourd'hui vous le rappelle.";
   $('#cpt-gerer').hidden = !info?.jeton;
   $('#eq-couper').hidden = !info?.jeton;
-  if (!info) return;
+  $('#eq-quitter').hidden = !info;
+  if (!info) { $('#cpt-qui').textContent = ''; return; }
   $('#cpt-qui').textContent = info.jeton ? `Connecté avec ${info.courriel}.` : '';
   $('#eq-quitter').textContent = info.jeton ? 'Me déconnecter de ce téléphone' : "Quitter l'équipe sur ce téléphone";
   const prenom = localStorage.getItem('prenom');
   const derniere = Number(localStorage.getItem('syncDerniere'));
   const attente = Object.keys(fileAttente()).length;
-  let etat = `Registre partagé : ${info.nom || 'ton équipe'}.`;
-  if (prenom) etat += ` Tu es ${prenom}.`;
-  if (horsLigne) etat += ` Pas de réseau pour l'instant : ${attente ? `${attente} changement(s) partiront` : 'ça se mettra à jour'} tout seul.`;
+  let etat = `Registre partagé : ${info.nom || 'votre équipe'}.`;
+  if (prenom) etat += ` Vous êtes ${prenom}.`;
+  if (horsLigne) etat += ` Pas de réseau pour l'instant : ${attente ? plur(attente, 'changement partira', 'changements partiront') : 'la mise à jour se fera'} dès que ça revient.`;
   else if (attente) etat += ' Envoi en cours…';
   else if (derniere) etat += ` À jour à ${heureSync(derniere)}.`;
   $('#eq-etat').textContent = etat;
@@ -221,7 +222,7 @@ async function inviter() {
   const info = equipe();
   if (!info) return;
   const lien = `${location.origin}${location.pathname}#rejoindre=${info.cuisine}.${info.cle}`;
-  const texte = `Rejoins le registre de ${info.nom || 'la cuisine'} sur Cuisto. Ouvre ce lien sur ton téléphone :`;
+  const texte = `Rejoignez le registre de ${info.nom || 'la cuisine'} sur Cuisto. Ouvrez ce lien sur votre téléphone :`;
   if (navigator.share) {
     try { await navigator.share({ title: 'Cuisto', text: texte, url: lien }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -233,7 +234,7 @@ let actionEquipe = null;   // { cuisine, cle, nom }
 function ouvrirEquipe(action) {
   actionEquipe = action;
   $('#eq-titre').textContent = `Rejoindre ${action.nom || "l'équipe"}`;
-  $('#eq-texte').textContent = "Tu vas voir et remplir le même registre que le reste de l'équipe. Ce qui est déjà dans ce téléphone sera ajouté au registre de l'équipe.";
+  $('#eq-texte').textContent = "Vous allez voir et remplir le même registre que le reste de l'équipe. Ce qui est déjà dans ce téléphone sera ajouté au registre de l'équipe.";
   $('#eq-ok').textContent = 'Rejoindre';
   $('#eq-prenom').value = localStorage.getItem('prenom') || '';
   $('#dlg-equipe').showModal();
@@ -259,7 +260,7 @@ $('#form-equipe').addEventListener('submit', async (e) => {
     actionEquipe = null;
     await synchroniser();
   } catch {
-    alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie.");
+    alert("Impossible de joindre le serveur de Cuisto. Vérifiez votre connexion Internet et réessayez.");
   } finally {
     bouton.disabled = false;
   }
@@ -275,7 +276,7 @@ $('#eq-couper').addEventListener('click', async () => {
     const r = await appel('/cuisine/cle', { endpoint, jeton: equipe().jeton });
     garderEquipe({ ...equipe(), cle: r.cle });
     toast('Accès coupé pour les autres téléphones');
-  } catch (e) { alert(e.statut === 403 ? 'Votre connexion a expiré. Déconnectez-vous, puis reconnectez-vous avec votre compte.' : "Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
+  } catch (e) { alert(e.statut === 403 ? 'Votre connexion a expiré. Déconnectez-vous, puis reconnectez-vous avec votre compte.' : "Impossible de joindre le serveur de Cuisto. Vérifiez votre connexion Internet et réessayez."); }
 });
 $('#eq-quitter').addEventListener('click', () => {
   if (!confirm(estResponsable() ? 'Ce téléphone ne recevra plus le registre. Pour revenir, connectez-vous avec votre courriel et votre mot de passe. Continuer ?' : "Ce téléphone ne recevra plus ce que l'équipe note. Ce qui est déjà dedans reste. Continuer ?")) return;
@@ -298,8 +299,8 @@ async function verifierInvitation() {
     ouvrirEquipe({ cuisine, cle, nom: r.nom });
   } catch (e) {
     alert(e.statut === 401
-      ? "Cette invitation ne marche plus. Demande un nouveau lien à la personne qui t'a invité."
-      : "Il faut Internet pour rejoindre l'équipe. Réessaie le lien quand tu as du réseau.");
+      ? "Cette invitation ne marche plus. Demandez un nouveau lien à la personne qui vous a invité."
+      : "Il faut Internet pour rejoindre l'équipe. Réessayez le lien quand vous avez du réseau.");
   }
 }
 
@@ -337,7 +338,7 @@ function majCapteur() {
   $('#cap-url').value = cap ? cap.url : '';
   $('#cap-etat').textContent = !cap ? '' : cap.t
     ? `Dernière mesure : ${nombre(cap.derniere)} °C à ${heureSync(cap.t)}.`
-    : "Pas encore de mesure reçue. Mets l'adresse dans l'app du capteur.";
+    : "Pas encore de mesure reçue. Mettez l'adresse dans l'app du capteur.";
 }
 function ouvrirCapteur(ap) {
   appareilCapteur = ap;
@@ -350,7 +351,7 @@ $('#cap-brancher').addEventListener('click', async () => {
     const r = await appel('/capteurs', { appareilId: ap.id, nom: ap.nom, type: ap.type });
     capteurs[ap.id] = { appareilId: ap.id, url: r.url, derniere: null, t: null };
     majCapteur(); afficherAppareils(); rafraichirTemps();
-  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
+  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifiez votre connexion Internet et réessayez."); }
 });
 $('#cap-copier').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('#cap-url').value); toast('Adresse copiée'); }
@@ -358,12 +359,12 @@ $('#cap-copier').addEventListener('click', async () => {
 });
 $('#cap-retirer').addEventListener('click', async () => {
   const ap = appareilCapteur;
-  if (!confirm(`Retirer le capteur de « ${ap.nom} » ? Ses mesures déjà notées restent au registre.`)) return;
+  if (!confirm(`Retirer le capteur de « ${ap.nom} » ? Ses mesures déjà notées restent au registre.`)) return;
   try {
     await appel('/capteurs/retirer', { appareilId: ap.id });
     delete capteurs[ap.id];
     majCapteur(); afficherAppareils(); rafraichirTemps();
-  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
+  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifiez votre connexion Internet et réessayez."); }
 });
 
 /* ---------- Alertes sur le téléphone (notifications) ---------- */
@@ -376,9 +377,9 @@ function cleOctets(b64) {
 }
 function majAlertes() {
   const actives = localStorage.getItem('alertes') === '1';
-  let etat = "Reçois une alerte sur ce téléphone quand un capteur trouve un frigo trop chaud ou ne donne plus de nouvelles, même quand l'app est fermée.";
-  if (surIphoneSansEcran()) etat = "Sur iPhone, les alertes marchent seulement depuis l'écran d'accueil : dans Safari, touche Partager, puis « Sur l'écran d'accueil », et ouvre Cuisto de là.";
-  else if (!alertesPossibles()) etat = "Ce navigateur ne peut pas recevoir d'alertes. Essaie avec Safari sur iPhone (depuis l'écran d'accueil) ou Chrome sur Android.";
+  let etat = "Recevez une alerte sur ce téléphone quand un capteur trouve un frigo trop chaud ou ne donne plus de nouvelles, même quand l'app est fermée.";
+  if (surIphoneSansEcran()) etat = "Sur iPhone, les alertes marchent seulement depuis l'écran d'accueil : dans Safari, touchez Partager, puis « Sur l'écran d'accueil », et ouvrez Cuisto de là.";
+  else if (!alertesPossibles()) etat = "Ce navigateur ne peut pas recevoir d'alertes. Essayez avec Safari sur iPhone (depuis l'écran d'accueil) ou Chrome sur Android.";
   else if (actives) etat = 'Alertes activées sur ce téléphone.';
   $('#al-etat').textContent = etat;
   $('#al-activer').hidden = actives || !alertesPossibles() || surIphoneSansEcran();
@@ -392,7 +393,7 @@ async function abonnementActuel() {
 $('#al-activer').addEventListener('click', async () => {
   try {
     if (await Notification.requestPermission() !== 'granted') {
-      alert("Les alertes sont bloquées. Autorise les notifications pour Cuisto dans les réglages du téléphone, puis réessaie.");
+      alert("Les alertes sont bloquées. Autorisez les notifications pour Cuisto dans les réglages du téléphone, puis réessayez.");
       return;
     }
     const reg = await navigator.serviceWorker.ready;
@@ -403,14 +404,14 @@ $('#al-activer').addEventListener('click', async () => {
     majAlertes();
     toast('Alertes activées');
   } catch {
-    alert("Impossible d'activer les alertes. Vérifie ta connexion Internet et réessaie.");
+    alert("Impossible d'activer les alertes. Vérifiez votre connexion Internet et réessayez.");
   }
 });
 $('#al-essai').addEventListener('click', async () => {
   try {
     const r = await appel('/alertes/essai', {});
     toast(r.recus ? 'Alerte envoyée' : "Aucun téléphone n'a reçu l'alerte");
-  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet et réessaie."); }
+  } catch { alert("Impossible de joindre le serveur de Cuisto. Vérifiez votre connexion Internet et réessayez."); }
 });
 async function arreterAlertes(info = equipe()) {
   try {

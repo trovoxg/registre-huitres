@@ -125,17 +125,17 @@ async function lireEtiquette(photo) {
     }
     if (remplis.length) {
       statut.className = 'lecture ok';
-      statut.textContent = `Lu sur l'étiquette : ${remplis.join(', ')}. Vérifie avant d'enregistrer.`;
+      statut.textContent = `Lu sur l'étiquette : ${remplis.join(', ')}. Vérifiez avant d'enregistrer.`;
     } else {
       statut.className = 'lecture';
-      statut.textContent = "L'étiquette n'a pas pu être lue. Entre les infos à la main, la photo est gardée.";
+      statut.textContent = "L'étiquette n'a pas pu être lue. Entrez les infos à la main, la photo est gardée.";
     }
   } catch {
     if (!encore()) return;
     statut.className = 'lecture';
     statut.textContent = navigator.onLine === false
-      ? "Lecture impossible sans Internet. Entre les infos à la main, la photo est gardée."
-      : "L'étiquette n'a pas pu être lue. Entre les infos à la main, la photo est gardée.";
+      ? "Lecture impossible sans Internet. Entrez les infos à la main, la photo est gardée."
+      : "L'étiquette n'a pas pu être lue. Entrez les infos à la main, la photo est gardée.";
   }
 }
 
@@ -170,16 +170,16 @@ $('#exp-rapport').addEventListener('click', async () => {
     const [hu, te, ch, re, ne, th, li] = parties.map(([, ex]) => ex);
     const enConservation = hu.lignes.filter((l) => etat(l) === 'garder' || etat(l) === 'cours').length;
     const resume = [
-      ['Huîtres et mollusques', `${compte(hu)} lot(s) reçu(s)`, `${enConservation} étiquette(s) en cours ou conservée(s)`],
-      ['Températures des appareils de froid', `${compte(te)} relevé(s)`, hors(te) ? `${hors(te)} au-dessus du maximum, mesure prise notée` : 'Tous conformes'],
-      ['Températures au chaud (maintien et cuisson)', `${compte(ch)} relevé(s)`, hors(ch) ? `${hors(ch)} trop basse(s), mesure prise notée` : 'Toutes conformes'],
-      ['Refroidissement des aliments cuits', `${compte(re)} refroidissement(s)`, hors(re) ? `${hors(re)} hors délai` : 'Tous dans les délais'],
-      ['Nettoyage', `${compte(ne)} nettoyage(s) coché(s)`, ''],
-      ['Vérification des thermomètres', `${compte(th)} vérification(s)`, hors(th) ? `${hors(th)} pas juste(s), mesure prise notée` : 'Tous justes'],
-      ['Réception de marchandise', `${compte(li)} livraison(s)`, hors(li) ? `${hors(li)} avec problème ou trop chaude(s)` : 'Toutes conformes'],
+      ['Huîtres et mollusques', plur(compte(hu), 'lot reçu', 'lots reçus'), plur(enConservation, 'étiquette en cours ou conservée', 'étiquettes en cours ou conservées')],
+      ['Températures des appareils de froid', plur(compte(te), 'relevé'), hors(te) ? `${hors(te)} au-dessus du maximum, mesure prise notée` : compte(te) ? 'Tous conformes' : ''],
+      ['Températures au chaud (maintien et cuisson)', plur(compte(ch), 'relevé'), hors(ch) ? `${plur(hors(ch), 'trop basse', 'trop basses')}, mesure prise notée` : compte(ch) ? 'Toutes conformes' : ''],
+      ['Refroidissement des aliments cuits', plur(compte(re), 'refroidissement'), hors(re) ? `${hors(re)} hors délai` : compte(re) ? 'Tous dans les délais' : ''],
+      ['Nettoyage', plur(compte(ne), 'nettoyage coché', 'nettoyages cochés'), ''],
+      ['Vérification des thermomètres', plur(compte(th), 'vérification'), hors(th) ? `${plur(hors(th), 'pas juste', 'pas justes')}, mesure prise notée` : compte(th) ? 'Tous justes' : ''],
+      ['Réception de marchandise', plur(compte(li), 'livraison'), hors(li) ? `${hors(li)} avec problème ou trop ${hors(li) > 1 ? 'chaudes' : 'chaude'}` : compte(li) ? 'Toutes conformes' : ''],
     ];
     let html = `<section class="couverture">
-      <p class="rapport-marque">Cuisto · Registre de salubrité</p>
+      <p class="rapport-marque">Cuisto, registre de salubrité</p>
       <h1>${echap(nom || 'Rapport de salubrité')}</h1>
       <p class="rapport-periode">${echap(periode)}</p>
       <p>Imprimé le ${dateLisible(aujourdhui())}</p>
@@ -188,7 +188,7 @@ $('#exp-rapport').addEventListener('click', async () => {
       étiquettes de mollusques gardées 90 jours après que le dernier contenant est vidé. Les lignes surlignées sont hors norme.</p>
     </section>`;
     for (const [, ex] of parties) {
-      html += `<section class="saut"><h1>${echap(ex.titre)}</h1><p>${echap(periode)} · ${ex.lignes.length} ligne(s) · ${echap(ex.note || '')}</p>${await tableauHTML(ex)}</section>`;
+      html += `<section class="saut"><h1>${echap(ex.titre)}</h1><p>${echap(periode)}. ${plur(ex.lignes.length, 'ligne')}. ${echap(ex.note || '')}</p>${await tableauHTML(ex)}</section>`;
     }
     const zone = $('#impression');
     zone.innerHTML = html;
@@ -196,50 +196,29 @@ $('#exp-rapport').addEventListener('click', async () => {
     await Promise.all([...zone.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
     window.print();
   } finally {
-    bouton.disabled = false; bouton.textContent = "Rapport complet pour l'inspecteur (PDF)";
+    bouton.disabled = false; bouton.textContent = 'Créer le rapport PDF';
   }
 });
 
-/* ================= Finition : mouvements ================= */
-const calme = matchMedia('(prefers-reduced-motion: reduce)');
-
+/* ================= Barre du haut et avancement ================= */
 // Barre compacte : le titre de la page se range en haut quand on fait défiler
 const barre = $('#barre-compacte');
 let barreVisible = false;
 function majBarre() {
-  const v = window.scrollY > 90;
+  const v = window.scrollY > 72;
   if (v !== barreVisible) { barreVisible = v; barre.classList.toggle('visible', v); }
 }
 window.addEventListener('scroll', majBarre, { passive: true });
 
-// Passage d'une page à l'autre : transition douce quand le navigateur la permet
+// Le titre de la barre compacte suit la page ouverte
 const changerSansEffet = changerSection;
-let pret = false;
 changerSection = function (nom) {
-  const faire = () => {
-    changerSansEffet(nom);
-    const t = $('#titre-section');
-    t.classList.toggle('long', t.textContent.length > 13);   // « Refroidissement » doit tenir sur la largeur du téléphone
-    barre.textContent = t.textContent; majBarre();
-  };
-  if (!pret || calme.matches || !document.startViewTransition) return faire();
-  const t = document.startViewTransition(faire);
-  t.ready.catch(() => {}); t.finished.catch(() => {});
+  changerSansEffet(nom);
+  barre.textContent = $('#titre-section').textContent; majBarre();
 };
 barre.textContent = $('#titre-section').textContent;
-setTimeout(() => { pret = true; }, 600);
 
-// Les pastilles rebondissent quand leur nombre change
-document.querySelectorAll('.badge').forEach((b) => {
-  let avant = b.textContent;
-  new MutationObserver(() => {
-    if (b.textContent === avant) return;
-    avant = b.textContent;
-    b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
-  }).observe(b, { childList: true, characterData: true, subtree: true });
-});
-
-// Anneau : petite fête quand le dernier contrôle du jour est fait
+// Dernier contrôle du jour fait : un message, une vibration
 const anneau = $('#anneau');
 let etaitComplet = anneau.classList.contains('complet');
 let anneauPret = false;
@@ -247,36 +226,8 @@ setTimeout(() => { anneauPret = true; etaitComplet = anneau.classList.contains('
 new MutationObserver(() => {
   const c = anneau.classList.contains('complet');
   if (anneauPret && c && !etaitComplet) {
-    anneau.classList.remove('fete'); void anneau.offsetWidth; anneau.classList.add('fete');
     if (navigator.vibrate) navigator.vibrate([12, 60, 18]);
     setTimeout(() => toast('Tous les contrôles du jour sont faits.'), 400);
   }
   etaitComplet = c;
 }).observe(anneau, { attributes: true, attributeFilter: ['class'] });
-
-/* ================= Heure à côté de la date (Aujourd'hui) ================= */
-function majHeure() {
-  const n = new Date();
-  $('#heure-du-jour').textContent = `${n.getHours()}\u00a0h\u00a0${String(n.getMinutes()).padStart(2, '0')}`;
-}
-majHeure();
-setInterval(majHeure, 10000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) majHeure(); });
-
-/* ---------- Pastille du jour : couleurs des étiquettes de rotation en cuisine ---------- */
-(function pastilleDuJour() {
-  const JOURS = [
-    ['DIM', '#161918'], ['LUN', '#1f5fbf'], ['MAR', '#f2c200', 'clair'], ['MER', '#c8102e'],
-    ['JEU', '#7a4a24'], ['VEN', '#2e8b3a'], ['SAM', '#e8710a'],
-  ];
-  const p = $('#pastille-jour');
-  if (!p) return;
-  function maj() {
-    const [nom, couleur, clair] = JOURS[new Date().getDay()];
-    p.textContent = nom;
-    p.style.setProperty('--pastille', couleur);
-    p.classList.toggle('clair', !!clair);
-  }
-  maj();
-  setInterval(maj, 60000);
-})();

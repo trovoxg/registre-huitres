@@ -16,7 +16,7 @@ async function preparerMdp(courriel, mdp) {
 }
 
 const MESSAGES_COMPTE = {
-  'courriel-pris': 'Un compte existe déjà avec ce courriel. Touchez « Me connecter ».',
+  'courriel-pris': 'Un compte existe déjà avec ce courriel. Touchez « Me connecter ».',
   type: "Choisissez votre type d'établissement en haut.",
   identifiants: 'Le courriel ou le mot de passe ne correspond pas.',
   courriel: "Ce courriel n'a pas l'air complet. Vérifiez-le.",

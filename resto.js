@@ -73,15 +73,15 @@ async function rafraichirTemps() {
     if (duJour.length < 2) manquants++;
     const carte = element('div', 'carte');
     const tete = element('div', 'carte-tete');
-    tete.append(element('b', '', ap.nom), element('span', 'sous', `${ap.nom === NOM_TYPE[ap.type] ? '' : NOM_TYPE[ap.type] + ' · '}${texteePlage(ap.type)}`));
+    tete.append(element('b', '', ap.nom), element('span', 'sous', `${ap.nom === NOM_TYPE[ap.type] ? '' : NOM_TYPE[ap.type] + ', '}${texteePlage(ap.type)}`));
     const statut = element('p', 'statut');
     if (!duJour.length) {
-      statut.classList.add('rouge');
+      statut.classList.add('attente');
       statut.textContent = "Pas encore noté aujourd'hui";
     } else {
-      statut.textContent = "Aujourd'hui : " + duJour.map((r) => `${nombre(r.valeur)} °C (${heureLisible(r.heure)})`).join(' · ');
+      statut.textContent = "Aujourd'hui : " + duJour.map((r) => `${nombre(r.valeur)} °C (${heureLisible(r.heure)})`).join(', ');
       if (duJour.some((r) => releveHorsPlage(r))) statut.classList.add('rouge');
-      if (duJour.length < 2) statut.textContent += ' · 1 relevé sur 2';
+      if (duJour.length < 2) statut.textContent += ', encore un relevé à faire';
     }
     const cap = typeof capteurs === 'object' && capteurs[ap.id];   // sync.js
     let ligneCapteur = '';
@@ -118,7 +118,7 @@ async function rafraichirTemps() {
       }
       const souci = releveHorsPlage(r);
       if (souci && !estVaccin(ap.type)) {
-        r.mesure = prompt(`${nombre(valeur)} °C : c'est trop chaud (maximum ${nombre(SEUILS[ap.type])} °C).\nQu'as-tu fait ? (ex. porte refermée, produits déplacés, réparateur appelé)`) || '';
+        r.mesure = prompt(`${nombre(valeur)} °C : c'est trop chaud (maximum ${nombre(SEUILS[ap.type])} °C).\nQu'avez-vous fait ? (ex. porte refermée, produits déplacés, réparateur appelé)`) || '';
       }
       await sauver('temps', r);
       for (const c of Object.values(champs)) c.value = '';
@@ -127,7 +127,7 @@ async function rafraichirTemps() {
       rafraichirTemps();
     });
     const historique = releves.filter((r) => r.appareilId === ap.id);   // du plus récent au plus ancien
-    carte.append(tete, statut, ligneCapteur, jaugeTemp(ap.type, historique[0]?.valeur), etincelle(ap.type, historique.slice(0, 14).reverse()), form);
+    carte.append(tete, statut, ligneCapteur, etincelle(ap.type, historique.slice(0, 14).reverse()), form);
     zone.appendChild(carte);
   }
   compte('temps', manquants);
@@ -140,7 +140,7 @@ async function rafraichirTemps() {
     const infos = element('div', 'infos');
     infos.append(element('div', 'titre', `${r.appareilNom} : ${nombre(r.valeur)} °C`
       + (r.mini !== undefined ? ` (mini ${nombre(r.mini)}, maxi ${nombre(r.maxi)})` : '')),
-      element('div', 'meta', `${dateLisible(r.date)} · ${heureLisible(r.heure)}`));
+      element('div', 'meta', `${dateCourte(r.date)}, ${heureLisible(r.heure)}`));
     const souciLigne = releveHorsPlage(r);
     if (souciLigne) {
       infos.appendChild(element('span', 'tag rouge', estVaccin(r.type) ? 'Bris de la chaîne de froid' : (souciLigne === 'froid' ? 'Trop froid' : 'Trop chaud')));
@@ -149,7 +149,7 @@ async function rafraichirTemps() {
       else {
         const b = element('button', 'lien', 'Ajouter la mesure prise');
         b.onclick = async () => {
-          const m = prompt("Qu'as-tu fait ? (ex. porte refermée, produits déplacés, réparateur appelé)");
+          const m = prompt("Qu'avez-vous fait ? (ex. porte refermée, produits déplacés, réparateur appelé)");
           if (m) { r.mesure = m; await sauver('temps', r); rafraichirTemps(); }
         };
         infos.appendChild(b);
@@ -164,7 +164,7 @@ async function rafraichirTemps() {
     li.append(infos, sup);
     ul.appendChild(li);
   }
-  if (!releves.length) ul.appendChild(element('li', 'vide', 'Aucun relevé pour le moment. Note la température de chaque appareil à l\'ouverture.'));
+  if (!releves.length) ul.appendChild(element('li', 'vide', 'Aucun relevé pour le moment. Notez la température de chaque appareil à l\'ouverture.'));
 }
 
 function afficherAppareils() {
@@ -173,7 +173,7 @@ function afficherAppareils() {
   for (const ap of appareils()) {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
-    infos.append(element('div', 'titre', ap.nom), element('div', 'meta', `${NOM_TYPE[ap.type]} · max ${SEUILS[ap.type]} °C`));
+    infos.append(element('div', 'titre', ap.nom), element('div', 'meta', `${NOM_TYPE[ap.type]}, max ${SEUILS[ap.type]} °C`));
     if (typeof ouvrirCapteur === 'function') {   // sync.js
       const b = element('button', 'lien', capteurs[ap.id] ? 'Capteur branché' : 'Brancher un capteur');
       b.onclick = () => ouvrirCapteur(ap);
@@ -182,7 +182,7 @@ function afficherAppareils() {
     const sup = element('button', 'ghost suppr', '✕');
     sup.setAttribute('aria-label', 'Retirer ' + ap.nom);
     sup.onclick = () => {
-      if (!confirm(`Retirer « ${ap.nom} » ? Ses relevés déjà notés sont gardés.`)) return;
+      if (!confirm(`Retirer « ${ap.nom} » ? Ses relevés déjà notés sont gardés.`)) return;
       ecrire('appareils', appareils().filter((x) => x.id !== ap.id));
       afficherAppareils(); rafraichirTemps();
     };
@@ -227,8 +227,8 @@ async function rafraichirReceptions() {
   for (const r of receptions.slice(0, 100)) {
     const li = element('li', 'ligne cliquable');
     const infos = element('div', 'infos');
-    const temp = r.type !== 'sec' && r.temp !== '' && r.temp !== null ? ` · ${nombre(r.temp)} °C` : '';
-    infos.append(element('div', 'titre', r.fournisseur), element('div', 'meta', `${dateLisible(r.date)} · ${NOM_PRODUIT[r.type]}${temp}${r.facture ? ' · facture ' + r.facture : ''}`));
+    const temp = r.type !== 'sec' && r.temp !== '' && r.temp !== null ? `, ${nombre(r.temp)} °C` : '';
+    infos.append(element('div', 'titre', r.fournisseur), element('div', 'meta', `${dateCourte(r.date)}, ${NOM_PRODUIT[r.type].toLowerCase()}${temp}${r.facture ? ', facture ' + r.facture : ''}`));
     if (r.produits) infos.appendChild(element('div', 'meta', r.produits));
     if (r.etat === 'probleme') infos.appendChild(element('span', 'tag rouge', 'Problème' + (r.note ? ' : ' + r.note : '')));
     else if (tropChaud(r.type, r.temp)) infos.appendChild(element('span', 'tag rouge', 'Trop chaud à l\'arrivée'));
@@ -288,7 +288,7 @@ $('#rec-supprimer').addEventListener('click', async () => {
 
 EXPORTS.receptions = () => ({
   titre: 'Réception de marchandise (livraisons)', fichier: 'livraisons',
-  note: 'Produit réfrigéré : max 4 °C · congelé : max -18 °C.',
+  note: 'Produit réfrigéré : max 4 °C, congelé : max -18 °C.',
   lignes: dansPeriode(receptions, 'date').map((r) => ({ ...r, horsNorme: r.etat === 'probleme' || tropChaud(r.type, r.temp) })),
   colonnes: [
     ['Date', (r) => r.date, true],
@@ -327,8 +327,8 @@ async function rafraichirPertes() {
     c.append(element('div', 'sous', titre), element('div', 'valeur', valeur), element('div', 'sous', sous));
     stats.appendChild(c);
   };
-  carte('Cette semaine', argent.format(total(semaine)), `${semaine.length} perte(s)`);
-  carte('Ce mois-ci', argent.format(total(mois)), `${mois.length} perte(s)`);
+  carte('Cette semaine', argent.format(total(semaine)), plur(semaine.length, 'perte'));
+  carte('Ce mois-ci', argent.format(total(mois)), plur(mois.length, 'perte'));
   if (principale && principale[1] > 0) carte('Raison principale ce mois', principale[0], argent.format(principale[1]));
   stats.hidden = !pertes.length;
 
@@ -337,7 +337,7 @@ async function rafraichirPertes() {
   for (const p of pertes.slice(0, 100)) {
     const li = element('li', 'ligne cliquable');
     const infos = element('div', 'infos');
-    infos.append(element('div', 'titre', p.produit), element('div', 'meta', [dateLisible(p.date), p.quantite, p.raison].filter(Boolean).join(' · ')));
+    infos.append(element('div', 'titre', p.produit), element('div', 'meta', [dateCourte(p.date), p.quantite, p.raison?.toLowerCase()].filter(Boolean).join(', ')));
     if (p.note) infos.appendChild(element('div', 'meta', p.note));
     li.append(infos, element('div', 'montant', p.valeur ? argent.format(p.valeur) : ''));
     li.onclick = () => ouvrirPerte(p);
@@ -420,7 +420,7 @@ async function rafraichirCommandes() {
     const tete = element('div', 'groupe-tete');
     const coord = contacts()[fournisseur];
     const titre = element('div', '');
-    titre.append(element('h3', '', fournisseur), element('div', 'sous', coord?.tel || coord?.courriel ? [coord.tel, coord.courriel].filter(Boolean).join(' · ') : 'Pas de coordonnées'));
+    titre.append(element('h3', '', fournisseur), element('div', 'sous', coord?.tel || coord?.courriel ? [coord.tel, coord.courriel].filter(Boolean).join(', ') : 'Pas de coordonnées'));
     const bCoord = element('button', 'ghost', 'Coordonnées');
     bCoord.onclick = () => ouvrirContact(fournisseur);
     tete.append(titre, bCoord);
@@ -436,7 +436,7 @@ async function rafraichirCommandes() {
       sup.setAttribute('aria-label', 'Retirer ' + a.nom);
       cb.addEventListener('change', async () => { a.manque = cb.checked; if (!cb.checked) a.qte = ''; await sauver('articles', a); rafraichirCommandes(); });
       qte.addEventListener('change', async () => { a.qte = qte.value.trim(); if (a.qte) a.manque = true; await sauver('articles', a); rafraichirCommandes(); });
-      sup.onclick = async () => { if (!confirm(`Retirer « ${a.nom} » de la liste ?`)) return; await effacer('articles', a.id); rafraichirCommandes(); };
+      sup.onclick = async () => { if (!confirm(`Retirer « ${a.nom} » de la liste ?`)) return; await effacer('articles', a.id); rafraichirCommandes(); };
       li.append(label, qte, sup);
       ul.appendChild(li);
     }
@@ -509,7 +509,7 @@ $('#envoi-courriel').addEventListener('click', () => {
 });
 $('#envoi-copier').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('#envoi-message').value); toast('Message copié'); }
-  catch { $('#envoi-message').select(); toast('Sélectionne et copie le message'); }
+  catch { $('#envoi-message').select(); toast('Sélectionnez et copiez le message'); }
 });
 $('#envoi-fait').addEventListener('click', async () => {
   for (const a of articles.filter((x) => x.fournisseur === envoiFournisseur && x.manque)) {
@@ -573,7 +573,7 @@ async function rafraichirRefroid() {
     const e = evalRefroid(r);
     const carte = element('div', 'carte' + (e.rate ? ' alerte' : ''));
     const tete = element('div', 'carte-tete');
-    tete.append(element('b', '', r.aliment), element('span', 'sous', `Commencé à ${heureDe(e.debut)} · il y a ${duree(Date.now() - e.debut)}`));
+    tete.append(element('b', '', r.aliment), element('span', 'sous', `Commencé à ${heureDe(e.debut)}, il y a ${duree(Date.now() - e.debut)}`));
     const statut = element('p', 'statut' + (e.rate ? ' rouge' : ''));
     statut.textContent = e.rate ? `Délai dépassé (objectif : ${objectif(e)})` : `Objectif : ${objectif(e)}`;
     const derniere = element('p', 'sous', `Dernière mesure : ${nombre(e.derniere.temp)} °C à ${heureDe(e.derniere.t)}`);
@@ -581,8 +581,8 @@ async function rafraichirRefroid() {
     if (e.rate) {
       if (r.mesure) carte.appendChild(element('p', 'sous', 'Mesure prise : ' + r.mesure));
       else {
-        const b = element('button', 'lien', 'Noter ce que tu as fait');
-        b.onclick = async () => { const m = prompt("Délai dépassé. Qu'as-tu fait ? (ex. jeté, réchauffé)"); if (m) { r.mesure = m; await sauver('refroid', r); rafraichirRefroid(); } };
+        const b = element('button', 'lien', 'Noter ce qui a été fait');
+        b.onclick = async () => { const m = prompt("Délai dépassé. Qu'avez-vous fait ? (ex. jeté, réchauffé)"); if (m) { r.mesure = m; await sauver('refroid', r); rafraichirRefroid(); } };
         carte.appendChild(b);
       }
     }
@@ -597,7 +597,7 @@ async function rafraichirRefroid() {
       if (!Number.isFinite(temp)) return;
       r.mesures.push({ t: Date.now(), temp });
       const apres = evalRefroid(r);
-      if (apres.rate && !r.mesure) r.mesure = prompt(`Le délai est dépassé pour ${r.aliment}.\nQu'as-tu fait ? (ex. jeté, réchauffé)`) || '';
+      if (apres.rate && !r.mesure) r.mesure = prompt(`Le délai est dépassé pour ${r.aliment}.\nQu'avez-vous fait ? (ex. jeté, réchauffé)`) || '';
       await sauver('refroid', r);
       if (apres.t4 !== undefined) toast(apres.conforme ? 'Refroidissement terminé : conforme' : 'Refroidissement terminé : hors délai');
       else toast('Température notée');
@@ -621,7 +621,7 @@ async function rafraichirRefroid() {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
     const fin = r.jete ? 'jeté' : `4 °C à ${heureDe(e.t4)}`;
-    infos.append(element('div', 'titre', r.aliment), element('div', 'meta', `${dateLisible(dateDe(e.debut))} · ${nombre(e.m[0].temp)} °C à ${heureDe(e.debut)} → ${fin}`));
+    infos.append(element('div', 'titre', r.aliment), element('div', 'meta', `${dateCourte(dateDe(e.debut))}, ${nombre(e.m[0].temp)} °C à ${heureDe(e.debut)} → ${fin}`));
     infos.appendChild(element('span', 'tag ' + (e.conforme ? 'vert' : 'rouge'), r.jete ? 'Jeté' : e.conforme ? 'Conforme' : 'Hors délai'));
     if (r.mesure) infos.appendChild(element('div', 'meta', 'Mesure prise : ' + r.mesure));
     const sup = element('button', 'ghost suppr', '✕');
@@ -645,7 +645,7 @@ $('#form-refroid').addEventListener('submit', async (e) => {
   e.preventDefault();
   const [h, m] = $('#rf-heure').value.split(':').map(Number);
   const d = new Date(); d.setHours(h, m, 0, 0);
-  if (d.getTime() > Date.now() + 10 * 60000) d.setDate(d.getDate() - 1);   // une heure « dans le futur » = hier soir
+  if (d.getTime() > Date.now() + 10 * 60000) d.setDate(d.getDate() - 1);   // une heure « dans le futur » = hier soir
   await sauver('refroid', { id: nouvelId(), aliment: $('#rf-aliment').value.trim(), mesures: [{ t: d.getTime(), temp: Number($('#rf-temp').value) }], jete: false, mesure: '', cree: Date.now() });
   $('#dlg-refroid').close();
   toast('Refroidissement commencé');
@@ -694,7 +694,7 @@ async function rafraichirPrepas() {
     for (const p of liste) {
       const li = element('li', 'ligne' + (niveau ? ' ' + niveau : ''));
       const infos = element('div', 'infos');
-      infos.append(element('div', 'titre', p.produit), element('div', 'meta', `Fait le ${dateLisible(p.fait)} · jusqu'au ${dateLisible(p.limite)}`));
+      infos.append(element('div', 'titre', p.produit), element('div', 'meta', `Fait le ${dateCourte(p.fait)}, bon jusqu'au ${dateCourte(p.limite)}`));
       const b = element('button', 'vider', 'Fini');
       b.setAttribute('aria-label', `${p.produit} utilisé ou jeté`);
       b.onclick = async () => { await effacer('prepas', p.id); toast(`${p.produit} retiré`); rafraichirPrepas(); };
@@ -743,27 +743,7 @@ $('#form-prepa').addEventListener('submit', async (e) => {
 });
 
 /* ================= Graphiques (SVG dessinés à la main, aucune librairie) ================= */
-const ECHELLE = { frigo: [-2, 12], congel: [-30, -6], vaccin: [-2, 14], congelvaccin: [-60, -5] };
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
-
-// Jauge : zone verte jusqu'au maximum permis, rouge au-delà, point = dernière température
-function jaugeTemp(type, valeur) {
-  const [min, max] = ECHELLE[type] || [-2, 12];
-  const plage = PLAGES[type] || {};
-  const pct = (v) => (borne((v - min) / (max - min), 0, 1) * 100).toFixed(1) + '%';
-  const j = element('div', 'jauge' + (valeur === undefined ? ' jauge-vide' : ''));
-  j.style.setProperty('--seuil', pct(plage.max));
-  j.style.setProperty('--plancher', plage.min === undefined ? '0%' : pct(plage.min));
-  if (plage.min !== undefined) j.classList.add('jauge-plage');
-  j.innerHTML = `<div class="piste"></div>${plage.min === undefined ? '' : '<div class="repere-bas"></div>'}<div class="repere"><span>${texteePlage(type)}</span></div>`;
-  if (valeur !== undefined) {
-    const c = element('div', 'curseur' + (horsPlage(type, valeur) ? ' hors' : ''));
-    c.style.setProperty('--pos', pct(min));
-    j.appendChild(c);
-    requestAnimationFrame(() => requestAnimationFrame(() => c.style.setProperty('--pos', pct(valeur))));   // le point glisse jusqu'à sa place
-  }
-  return j;
-}
 
 // Mini-courbe des derniers relevés, avec le maximum en pointillé
 function etincelle(type, liste) {
@@ -778,7 +758,7 @@ function etincelle(type, liste) {
   zone.innerHTML = `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
     ${reperes.map((v) => `<line class="ligne-max" x1="0" x2="100" y1="${y(v)}" y2="${y(v)}"/>`).join('')}
     <polyline class="ligne-temp" points="${pts}"/></svg>`;
-  zone.appendChild(element('span', 'sous', `${vals.length} derniers relevés`));
+  zone.appendChild(element('span', 'sous', `${vals.length} derniers`));
   return zone;
 }
 
@@ -824,7 +804,7 @@ function majAujourdhui() {
 
   let relevesManquants = 0;
   for (const ap of appareils()) relevesManquants += Math.max(0, 2 - releves.filter((r) => r.appareilId === ap.id && r.date === auj).length);
-  if (relevesManquants) items.push(['orange', 'Températures', `${relevesManquants} relevé(s) à faire aujourd'hui`, 'temps']);
+  if (relevesManquants) items.push(['orange', 'Températures', `${plur(relevesManquants, 'relevé')} à faire aujourd'hui`, 'temps']);
 
   let refroidsEnRetard = 0;
   for (const r of refroids) {
@@ -840,10 +820,10 @@ function majAujourdhui() {
   if (prepasAuj) items.push(['orange', 'Préparations', `${prepasAuj} à utiliser aujourd'hui (dernier jour)`, 'prepas']);
 
   const etiquettes = lots.filter((l) => etat(l) === 'jeter').length;
-  if (etiquettes) items.push(['orange', 'Huîtres', `${etiquettes} étiquette(s) peuvent être jetées`, 'huitres']);
+  if (etiquettes) items.push(['orange', 'Huîtres', plur(etiquettes, 'étiquette peut être jetée', 'étiquettes peuvent être jetées'), 'huitres']);
 
   const aCommander = articles.filter((a) => a.manque).length;
-  if (aCommander) items.push(['', 'Commandes', `${aCommander} produit(s) coché(s), commande pas encore envoyée`, 'commandes']);
+  if (aCommander) items.push(['', 'Commandes', `${plur(aCommander, 'produit')} à commander`, 'commandes']);
 
   const cuisine = typeof jourCuisine === 'function' ? jourCuisine() : { items: [], total: 0, faits: 0 };
   items.push(...cuisine.items);
@@ -855,31 +835,24 @@ function majAujourdhui() {
   zone.innerHTML = '';
   for (const [niveau, titre, texte, page] of aMontrer) {
     const b = element('button', 'carte-jour ' + niveau);
-    b.style.setProperty('--n', zone.children.length);
-    const icone = element('span', 'icone');
-    if (page === 'copie') icone.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
-    const svg = page !== 'copie' && document.querySelector(`.sections [data-onglet="${SECTIONS[page].onglet}"] svg`);
-    if (svg) icone.appendChild(svg.cloneNode(true));
     const t = element('span', 'txt');
     t.append(element('b', '', titre), element('span', '', texte));
-    b.append(icone, t, element('span', 'fleche', '›'));
+    b.append(t);
     b.onclick = () => (page === 'copie' ? faireCopie() : changerSection(page));
     zone.appendChild(b);
   }
-  if (!aMontrer.length) zone.appendChild(element('p', 'tout-bon', "Rien d'urgent : tout est à jour."));
+  if (!aMontrer.length) zone.appendChild(element('p', 'tout-bon', "Rien à signaler, tout est à jour."));
 
-  // Anneau : relevés de température (2 par appareil) + tâches « chaque jour »
+  // Avancement : relevés de température (2 par appareil) + tâches « chaque jour »
   const quotidiennes = taches.filter((t) => t.quotidienne);
   const total = appareils().length * 2 + quotidiennes.length + cuisine.total;
   const faits = appareils().reduce((n, ap) => n + Math.min(2, releves.filter((r) => r.appareilId === ap.id && r.date === auj).length), 0)
     + quotidiennes.filter(estFaite).length + cuisine.faits;
   const anneau = $('#anneau');
   anneau.hidden = sectionActive !== 'aujourdhui' || !total;
-  $('#anneau-chiffre').textContent = `${faits}/${total}`;
+  $('#anneau-chiffre').textContent = faits === total ? `Les ${total} contrôles du jour sont faits` : `${plur(faits, 'contrôle fait', 'contrôles faits')} sur ${total}`;
   anneau.classList.toggle('complet', total > 0 && faits === total);
-  anneau.classList.toggle('vide', faits === 0);
-  anneau.setAttribute('aria-label', `${faits} contrôles faits sur ${total} aujourd'hui`);
-  anneau.querySelector('.progres').style.strokeDasharray = `${total ? (faits / total) * 100 : 0} 100`;
+  anneau.style.setProperty('--fait', `${total ? (faits / total) * 100 : 0}%`);
 
   const urgents = items.filter((i) => i[0] === 'rouge' || i[0] === 'orange').length;
   $('#n-aujourdhui').textContent = urgents || '';

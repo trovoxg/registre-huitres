@@ -33,11 +33,11 @@ async function rafraichirBris() {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
     infos.appendChild(element('div', 'titre', `${b.appareilNom} : ${nombre(b.courante)} °C`));
-    const bouts = [`${dateLisible(b.date)} · ${heureLisible(b.heure)}`];
+    const bouts = [`${dateLisible(b.date)}, ${heureLisible(b.heure)}`];
     if (b.mini !== undefined && b.mini !== null && b.mini !== '') bouts.push(`mini ${nombre(b.mini)} °C`);
     if (b.maxi !== undefined && b.maxi !== null && b.maxi !== '') bouts.push(`maxi ${nombre(b.maxi)} °C`);
     if (b.duree) bouts.push(b.duree);
-    infos.appendChild(element('div', 'meta', bouts.join(' · ')));
+    infos.appendChild(element('div', 'meta', bouts.join(', ')));
     infos.appendChild(element('span', 'tag ' + (b.statut === 'attente' ? 'rouge' : b.statut === 'detruits' ? 'orange' : 'vert'), STATUTS_BRIS[b.statut] || b.statut));
     if (b.dsp) infos.appendChild(element('div', 'meta', `Santé publique avisée${b.dspQuand ? ' le ' + dateLisible(b.dspQuand) : ''}`));
     if (b.mesure) infos.appendChild(element('div', 'meta', 'Mesure prise : ' + b.mesure));
@@ -135,5 +135,5 @@ function jourVaccins() {
   const ouverts = brisListe.filter((b) => b.statut === 'attente');
   if (!ouverts.length) return [];
   return [['rouge', 'Bris de la chaîne de froid',
-    `${ouverts.length} fiche(s) en attente : produits en quarantaine, santé publique à aviser`, 'bris']];
+    `${plur(ouverts.length, 'fiche')} en attente : produits en quarantaine, santé publique à aviser`, 'bris']];
 }

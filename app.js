@@ -3,6 +3,8 @@
 
 const GARDER_JOURS = 90;
 const $ = (s) => document.querySelector(s);
+// « 1 relevé », « 3 relevés »
+const plur = (n, un, plusieurs = un + 's') => `${n} ${n > 1 ? plusieurs : un}`;
 
 /* ---------- Dates (chaînes AAAA-MM-JJ, heure locale) ---------- */
 function aujourdhui() {
@@ -19,6 +21,8 @@ function joursEntre(isoA, isoB) {
   return Math.round((t(isoB) - t(isoA)) / 86400000);
 }
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+// À l'écran, l'année est de trop quand c'est l'année en cours. Les rapports gardent la date complète.
+const dateCourte = (iso) => (iso && iso.slice(0, 4) === aujourdhui().slice(0, 4) ? dateLisible(iso).replace(/\s\d{4}$/, '') : dateLisible(iso));
 function dateLisible(iso) {
   if (!iso) return '—';
   const [a, m, j] = iso.split('-').map(Number);
@@ -86,7 +90,7 @@ function texteEtat(lot) {
     const reste = joursEntre(aujourdhui(), jusqua);
     return `Garder l'étiquette jusqu'au ${dateLisible(jusqua)} (${reste} j)`;
   }
-  if (e === 'jeter') return `Délai terminé le ${dateLisible(jusqua)} : tu peux jeter l'étiquette`;
+  if (e === 'jeter') return `Délai terminé le ${dateLisible(jusqua)} : l'étiquette peut être jetée`;
   return `Étiquette jetée (délai terminé le ${dateLisible(jusqua)})`;
 }
 async function marquerJetee(lot) {
@@ -109,7 +113,7 @@ async function rafraichir() {
   $('#n-huitres').textContent = aJeter || '';
   const bandeau = $('#bandeau-jeter');
   bandeau.hidden = !aJeter;
-  bandeau.textContent = aJeter === 1 ? "1 étiquette a passé ses 90 jours : tu peux la jeter. Voir" : `${aJeter} étiquettes ont passé leurs 90 jours : tu peux les jeter. Voir`;
+  bandeau.textContent = aJeter === 1 ? "1 étiquette a passé ses 90 jours et peut être jetée" : `${aJeter} étiquettes ont passé leurs 90 jours et peuvent être jetées`;
   remplirSuggestions();
   afficherListe();
   if (typeof majAujourdhui === 'function') majAujourdhui();
@@ -132,11 +136,11 @@ function afficherListe() {
   }
 
   const aides = {
-    cours: 'Touche « Vidé » quand le dernier contenant est fini.',
+    cours: 'Touchez « Vidé » quand le dernier contenant est fini.',
     garder: `Étiquettes à garder ${GARDER_JOURS} jours après le contenant vidé.`,
     tout: '',
   };
-  $('#aide-filtre').textContent = q ? `${vus.length} résultat(s) dans tout le registre` : aides[filtre];
+  $('#aide-filtre').textContent = q ? `${plur(vus.length, 'résultat')} dans tout le registre` : aides[filtre];
   $('#aide-filtre').hidden = !$('#aide-filtre').textContent;
 
   const ul = $('#liste');
@@ -154,7 +158,7 @@ function afficherListe() {
       </div>`;
     li.querySelector('.num').textContent = l.lot;
     li.querySelector('.meta').textContent =
-      `${dateLisible(l.recu)} · ${l.fournisseur} · ${l.quantite} ${l.unite}${l.provenance ? ' · ' + l.provenance : ''}`;
+      `${l.fournisseur}, ${l.quantite} ${l.unite}, reçu le ${dateCourte(l.recu)}`;
     li.querySelector('.etat').textContent = texteEtat(l);
     if (e === 'cours') {
       const b = document.createElement('button');
@@ -176,7 +180,7 @@ function afficherListe() {
   vide.hidden = vus.length > 0;
   if (!vus.length) {
     vide.textContent = q ? 'Aucun lot ne correspond.'
-      : filtre === 'cours' ? (lots.length ? 'Aucun lot en cours. Touche « + Nouveau lot » à la prochaine livraison d\'huîtres.' : 'Aucun lot pour l\'instant. Touche « + Nouveau lot » à la réception des huîtres.')
+      : filtre === 'cours' ? (lots.length ? 'Aucun lot en cours. Touchez « Nouveau lot » à la prochaine livraison d\'huîtres.' : 'Aucun lot pour l\'instant. Touchez « Nouveau lot » à la réception des huîtres.')
       : filtre === 'garder' ? 'Aucune étiquette à garder en ce moment.' : 'Le registre est vide.';
   }
 }
@@ -192,8 +196,8 @@ function remplirSuggestions() {
   remplir('#liste-noms', 'nom');
 }
 
-document.querySelectorAll('.onglets button').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('.onglets button').forEach((x) => x.classList.toggle('actif', x === b));
+document.querySelectorAll('.onglets [data-filtre]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.onglets [data-filtre]').forEach((x) => x.classList.toggle('actif', x === b));
   filtre = b.dataset.filtre;
   afficherListe();
 }));
@@ -263,7 +267,7 @@ $('#f-photo').addEventListener('change', async (e) => {
   if (!fichier) return;
   $('#f-photo-texte').textContent = 'Préparation de la photo…';
   photoForm = await reduirePhoto(fichier);
-  $('#f-photo-texte').textContent = "+ Photo de l'étiquette";
+  $('#f-photo-texte').textContent = "Photo de l'étiquette";
   majApercuPhoto();
   e.target.value = '';
   if (typeof lireEtiquette === 'function') lireEtiquette(photoForm);   // extras.js : remplit les champs vides à partir de la photo
@@ -301,7 +305,7 @@ $('#form').addEventListener('submit', async (e) => {
 let aVider = null;
 function ouvrirVider(lot) {
   aVider = lot;
-  $('#vider-lot').textContent = `Lot ${lot.lot} — reçu le ${dateLisible(lot.recu)}`;
+  $('#vider-lot').textContent = `Lot ${lot.lot}, reçu le ${dateLisible(lot.recu)}`;
   $('#vider-date').value = aujourdhui();
   $('#vider-date').min = lot.recu;
   $('#vider-date').max = aujourdhui();
@@ -310,7 +314,7 @@ function ouvrirVider(lot) {
 }
 function majGarder() {
   const d = $('#vider-date').value;
-  $('#vider-garder').textContent = d ? `Garde l'étiquette jusqu'au ${dateLisible(ajouterJours(d, GARDER_JOURS))}.` : '';
+  $('#vider-garder').textContent = d ? `Gardez l'étiquette jusqu'au ${dateLisible(ajouterJours(d, GARDER_JOURS))}.` : '';
 }
 $('#vider-date').addEventListener('input', majGarder);
 $('#form-vider').addEventListener('submit', async (e) => {
@@ -321,7 +325,7 @@ $('#form-vider').addEventListener('submit', async (e) => {
   await enregistrer(aVider);
   $('#dlg-vider').close();
   if ($('#dlg-detail').open) $('#dlg-detail').close();
-  toast(`Vidé — garder jusqu'au ${dateLisible(garderJusquau(aVider))}`);
+  toast(`Vidé. Étiquette à garder jusqu'au ${dateLisible(garderJusquau(aVider))}`);
   await rafraichir();
 });
 
@@ -352,7 +356,7 @@ function ouvrirDetail(id) {
     ['Quantité', `${l.quantite} ${l.unite}`],
     ['Espèce / nom', l.nom || '—'],
     ['Vidé le', dateLisible(l.vide)],
-    ['Garder jusqu\'au', l.vide ? dateLisible(garderJusquau(l)) : '90 j après « vidé »'],
+    ['Garder jusqu\'au', l.vide ? dateLisible(garderJusquau(l)) : '90 j après « vidé »'],
     ['Note', l.note || '—'],
   ];
   const dl = document.createElement('dl');
@@ -454,7 +458,7 @@ $('#exp-pdf').addEventListener('click', async () => {
   const ex = EXPORTS[sectionActive]();
   const zone = $('#impression');
   let html = `<h1>${echap(ex.titre)}</h1>
-    <p>Imprimé le ${dateLisible(aujourdhui())} · ${ex.lignes.length} ligne(s) · ${echap(ex.note || '')}</p>
+    <p>Imprimé le ${dateLisible(aujourdhui())}. ${plur(ex.lignes.length, 'ligne')}. ${echap(ex.note || '')}</p>
     <table><thead><tr>${ex.photo ? '<th>Étiquette</th>' : ''}${ex.colonnes.map(([t]) => `<th>${echap(t)}</th>`).join('')}</tr></thead><tbody>`;
   for (const l of ex.lignes) {
     const img = ex.photo ? `<td>${l.photo ? `<img src="${await enTexte(l.photo)}" alt="">` : ''}</td>` : '';
@@ -533,7 +537,7 @@ $('#restaurer').addEventListener('change', async (e) => {
     const stores = data.stores || { lots: data.lots };   // version 1 : seulement les lots
     if (!stores.lots) throw new Error();
     const total = Object.values(stores).reduce((n, l) => n + (l?.length || 0), 0);
-    if (!confirm(`Récupérer ${total} élément(s) de la copie du ${dateLisible(data.date)} ? Ce qui a le même identifiant sera remplacé.`)) return;
+    if (!confirm(`Récupérer ${plur(total, 'élément')} de la copie du ${dateLisible(data.date)} ? Ce qui a le même identifiant sera remplacé.`)) return;
     for (const [nom, liste] of Object.entries(stores)) {
       if (!STORES.includes(nom) || !Array.isArray(liste)) continue;
       for (const x of liste) {
@@ -600,7 +604,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 /* ---------- Sections ----------
-   La barre du bas a 6 onglets ; « Froid » et « Plus » contiennent chacun 2 pages. */
+   La barre du bas a 6 onglets ; « Froid » et « Plus » contiennent chacun 2 pages. */
 const SECTIONS = {
   aujourdhui: { vue: '#vue-aujourdhui', onglet: 'aujourdhui', titre: "Aujourd'hui" },
   nettoyage: { vue: '#vue-nettoyage', onglet: 'aujourdhui', titre: 'Nettoyage' },
@@ -630,13 +634,6 @@ function changerSection(nom) {
   $('#titre-section').textContent = titre;
   $('#date-du-jour').hidden = nom !== 'aujourdhui';
   if (typeof majAujourdhui === 'function') majAujourdhui();   // l'anneau n'apparaît que sur Aujourd'hui
-
-  // la pastille glisse sous l'onglet actif
-  const onglets = [...document.querySelectorAll('.sections button:not([hidden])')];
-  $('.sections').style.setProperty('--i', onglets.findIndex((b) => b.dataset.onglet === onglet));
-  // la page apparaît en douceur
-  const vue = $(SECTIONS[nom].vue);
-  vue.classList.remove('entre'); void vue.offsetWidth; vue.classList.add('entre');
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.sections button').forEach((b) => b.addEventListener('click', () => {
@@ -650,8 +647,8 @@ document.querySelectorAll('[data-aller]').forEach((b) => b.addEventListener('cli
 function compte(nom, n) { document.querySelectorAll(`[data-compte="${nom}"]`).forEach((e) => { e.textContent = n || ''; }); }
 
 /* ---------- Tâches ----------
-   « Chaque jour » : se décoche toute seule le lendemain (ouverture, fermeture…).
-   Les autres restent cochées jusqu'à « Effacer les tâches faites ». */
+   « Chaque jour » : se décoche toute seule le lendemain (ouverture, fermeture…).
+   Les autres restent cochées jusqu'à « Effacer les tâches faites ». */
 let taches = [];
 const tousLesTaches = () => tx('readonly', (s) => s.getAll(), 'taches');
 const enregistrerTache = (t) => tx('readwrite', (s) => s.put(t), 'taches');
@@ -689,7 +686,7 @@ function afficherGroupe(sel, liste) {
       rafraichirTaches();
     });
     li.querySelector('.suppr').addEventListener('click', async () => {
-      if (!confirm(`Supprimer « ${t.texte} » ?`)) return;
+      if (!confirm(`Supprimer « ${t.texte} » ?`)) return;
       await supprimerTache(t.id);
       rafraichirTaches();
     });
@@ -709,7 +706,7 @@ $('#form-tache').addEventListener('submit', async (e) => {
 
 $('#effacer-faites').addEventListener('click', async () => {
   const faites = taches.filter((t) => !t.quotidienne && estFaite(t));
-  if (!confirm(`Effacer ${faites.length} tâche(s) faite(s) ?`)) return;
+  if (!confirm(`Effacer ${plur(faites.length, 'tâche faite', 'tâches faites')} ?`)) return;
   for (const t of faites) await supprimerTache(t.id);
   toast('Tâches effacées');
   rafraichirTaches();

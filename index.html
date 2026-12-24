@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7f8f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#f7f8f7" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cuisto">
@@ -15,26 +15,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
 <div class="bandeau-abo" id="bandeau-abo" role="status" hidden></div>
 <header class="top">
   <div class="top-ligne">
-  <p id="date-du-jour" class="date-jour"><span id="date-texte"></span><span id="heure-du-jour" class="heure"></span></p>
-    <span class="top-droite"><button id="btn-menu" class="verre" aria-label="Exporter et sauvegarder">Exporter</button></span>
+    <span class="marque">Cuisto</span>
+    <button id="btn-menu" class="bouton-menu">Menu</button>
   </div>
-  <span class="marque">Cuisto</span>
   <h1 id="titre-section">Aujourd'hui</h1>
-  <div id="anneau" class="anneau" hidden>
-    <svg viewBox="0 0 80 80" aria-hidden="true"><circle class="piste" cx="40" cy="40" r="33" pathLength="100"/><circle class="progres" cx="40" cy="40" r="33" pathLength="100"/></svg>
-    <div class="anneau-texte"><b id="anneau-chiffre"></b><span>contrôles</span></div>
+  <p id="date-du-jour" class="date-jour"><span id="date-texte"></span></p>
+  <div id="anneau" class="avancement" hidden>
+    <span id="anneau-chiffre"></span>
+    <span class="avancement-piste" aria-hidden="true"><span class="avancement-fait"></span></span>
   </div>
 </header>
 
 <nav class="sections" aria-label="Sections">
-  <span class="indicateur" aria-hidden="true"></span>
   <button data-onglet="aujourdhui"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/><path d="M9 14.5l2 2 4-4"/></svg><span class="nom">Aujourd'hui</span> <span id="n-aujourdhui" class="badge rouge"></span></button>
   <button data-onglet="huitres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13c0-5 3.6-8 8-8s8 3 8 8c0 3.3-3.6 6-8 6s-8-2.7-8-6z"/><path d="M7.5 13c1-2.4 2.6-4 4.5-4s3.5 1.6 4.5 4"/></svg><span class="nom">Huîtres</span> <span id="n-huitres" class="badge rouge"></span></button>
   <button data-onglet="froid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg><span class="nom">Temp.</span> <span id="n-froid" class="badge rouge"></span></button>
@@ -44,9 +43,9 @@
 </nav>
 
 <main id="vue-liste">
-  <button id="btn-ajouter" class="primaire large">+ Nouveau lot</button>
+  <button id="btn-ajouter" class="primaire large">Nouveau lot</button>
   <div class="recherche">
-    <input id="q" type="search" placeholder="Chercher un numéro de lot, un fournisseur…" autocomplete="off" inputmode="search">
+    <input id="q" type="search" placeholder="Numéro de lot ou fournisseur" autocomplete="off" inputmode="search">
   </div>
   <nav class="onglets" role="tablist">
     <button role="tab" data-filtre="cours" class="actif">En cours <span id="n-cours"></span></button>
@@ -64,15 +63,15 @@
   <div id="a-faire" class="cartes-jour"></div>
   <h2 class="titre-groupe">Tâches <span id="n-taches" class="compte"></span></h2>
   <form id="form-tache" class="ajout-tache">
-    <input id="t-texte" placeholder="Nouvelle tâche (ex. commander les citrons)" autocomplete="off" enterkeyhint="done">
+    <input id="t-texte" placeholder="Nouvelle tâche" autocomplete="off" enterkeyhint="done">
     <button type="submit" class="primaire">Ajouter</button>
-    <label class="case"><input id="t-jour" type="checkbox"> À refaire chaque jour (se décoche le lendemain)</label>
+    <label class="case"><input id="t-jour" type="checkbox"> À refaire chaque jour</label>
   </form>
   <h2 id="titre-jour" class="titre-groupe">Chaque jour</h2>
   <ul id="taches-jour" class="taches"></ul>
   <h2 id="titre-autres" class="titre-groupe">À faire</h2>
   <ul id="taches-autres" class="taches"></ul>
-  <p id="taches-vide" class="vide">Aucune tâche. Écris-en une en haut, puis coche-la quand c'est fait.</p>
+  <p id="taches-vide" class="vide">Aucune tâche pour le moment.</p>
   <button id="effacer-faites" class="ghost" hidden>Effacer les tâches faites</button>
 </main>
 
@@ -84,7 +83,7 @@
   <h2 class="titre-groupe">Derniers relevés</h2>
   <ul id="releves" class="liste-simple"></ul>
   <h2 class="titre-groupe">Thermomètres</h2>
-  <p class="aide">Une fois par mois : mets le thermomètre dans un verre rempli de glace et d'un peu d'eau froide, attends une minute. Il doit indiquer 0 °C (entre -1 et 1 °C).</p>
+  <p class="aide">Une fois par mois : mettez le thermomètre dans un verre rempli de glace et d'un peu d'eau froide, attendez une minute. Il doit indiquer 0 °C (entre -1 et 1 °C).</p>
   <div id="thermo-etat" class="carte">
     <p id="thermo-statut" class="statut"></p>
     <form id="form-thermo" class="form-cuisson">
@@ -103,7 +102,7 @@
 <main id="vue-chaud" hidden>
   <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud" class="sans-vaccins">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid" class="sans-vaccins">Refroidir <span class="compte" data-compte="refroid"></span></button><button data-aller="bris" class="si-vaccins">Bris <span class="compte" data-compte="bris"></span></button></nav>
   <h2 class="titre-groupe">Maintien au chaud</h2>
-  <p class="aide">Bain-marie, table chaude, lampe chauffante : 60 °C ou plus. Vérifie pendant le service.</p>
+  <p class="aide">Bain-marie, table chaude, lampe chauffante : 60 °C ou plus, à vérifier pendant le service.</p>
   <div id="chauds" class="cartes"></div>
   <p id="chauds-vide" class="aide" hidden>Aucun appareil au chaud pour le moment.</p>
   <button id="gerer-chauds" class="ghost centre">Ajouter ou retirer un appareil</button>
@@ -127,9 +126,9 @@
 
 <main id="vue-nettoyage" hidden>
   <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
-  <p class="aide">Coche chaque nettoyage quand il est fait. L'app note le jour et l'heure pour l'inspecteur.</p>
+  <p class="aide">Le jour et l'heure sont notés quand vous cochez.</p>
   <div id="groupes-nettoyage"></div>
-  <p id="nettoyage-vide" class="vide" hidden>La liste est vide. Ajoute ce qu'il faut nettoyer et à quelle fréquence.</p>
+  <p id="nettoyage-vide" class="vide" hidden>La liste est vide. Ajoutez ce qu'il faut nettoyer et à quelle fréquence.</p>
   <button id="gerer-nettoyage" class="ghost centre">Modifier la liste</button>
   <h2 class="titre-groupe">Derniers nettoyages</h2>
   <ul id="historique-nettoyage" class="liste-simple"></ul>
@@ -137,28 +136,28 @@
 
 <main id="vue-receptions" hidden>
   <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
-  <button id="btn-reception" class="primaire large">+ Nouvelle livraison</button>
+  <button id="btn-reception" class="primaire large">Nouvelle livraison</button>
   <ul id="liste-receptions" class="liste-simple"></ul>
   <p id="receptions-vide" class="vide" hidden>Aucune livraison notée.</p>
 </main>
 
 <main id="vue-pertes" hidden>
   <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
-  <button id="btn-perte" class="primaire large">+ Noter une perte</button>
+  <button id="btn-perte" class="primaire large">Noter une perte</button>
   <div id="stats-pertes" class="stats"></div>
   <ul id="liste-pertes" class="liste-simple"></ul>
-  <p id="pertes-vide" class="vide" hidden>Aucune perte notée. Chaque fois qu'un produit est jeté, note-le ici pour voir où l'argent part.</p>
+  <p id="pertes-vide" class="vide" hidden>Aucune perte notée. Notez ici chaque produit jeté pour voir ce que ça coûte.</p>
 </main>
 
 <main id="vue-commandes" hidden>
-  <button id="btn-article" class="primaire large">+ Ajouter un produit</button>
-  <p class="aide">Coche ce qui manque, puis envoie la commande au fournisseur.</p>
+  <button id="btn-article" class="large">Ajouter un produit</button>
+  <p class="aide">Cochez ce qui manque, puis envoyez la commande au fournisseur.</p>
   <div id="groupes-commandes"></div>
-  <p id="commandes-vide" class="vide" hidden>Ajoute les produits que tu commandes souvent, avec leur fournisseur. Ils restent dans la liste pour la prochaine fois.</p>
+  <p id="commandes-vide" class="vide" hidden>Ajoutez les produits que vous commandez souvent, avec leur fournisseur. Ils restent dans la liste pour la prochaine fois.</p>
 </main>
 <main id="vue-refroid" hidden>
   <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud" class="sans-vaccins">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid" class="sans-vaccins">Refroidir <span class="compte" data-compte="refroid"></span></button><button data-aller="bris" class="si-vaccins">Bris <span class="compte" data-compte="bris"></span></button></nav>
-  <button id="btn-refroid" class="primaire large">+ Commencer un refroidissement</button>
+  <button id="btn-refroid" class="primaire large">Commencer un refroidissement</button>
   <p class="aide">Aliments cuits à refroidir (soupe, bouillon, braisé, riz…) : de 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus.</p>
   <div id="refroid-encours" class="cartes"></div>
   <h2 class="titre-groupe" id="titre-refroid-finis">Terminés</h2>
@@ -167,15 +166,15 @@
 
 <main id="vue-prepas" hidden>
   <nav class="onglets sous-onglets"><button data-aller="prepas">Préparations</button><button data-aller="plats">Allergènes</button></nav>
-  <button id="btn-prepa" class="primaire large">+ Nouvelle préparation</button>
+  <button id="btn-prepa" class="primaire large">Nouvelle préparation</button>
   <div id="prepas-groupes"></div>
-  <p id="prepas-vide" class="vide" hidden>Note chaque préparation gardée au frigo (sauce, vinaigrette, coupe de légumes…). L'app montre ce qui arrive à sa date limite.</p>
+  <p id="prepas-vide" class="vide" hidden>Notez chaque préparation gardée au frigo (sauce, vinaigrette, légumes coupés). Cuisto vous montre ce qui arrive à sa date limite.</p>
 </main>
 
 <main id="vue-plats" hidden>
   <nav class="onglets sous-onglets"><button data-aller="prepas">Préparations</button><button data-aller="plats">Allergènes</button></nav>
-  <p class="aide">Note les allergènes de chaque plat (les 12 à déclarer selon Santé Canada). Imprime le tableau, ou affiche le code QR pour que les clients le consultent.</p>
-  <button id="btn-plat" class="primaire large">+ Ajouter un plat</button>
+  <p class="aide">Notez les allergènes de chaque plat (les 12 à déclarer selon Santé Canada), puis imprimez le tableau ou affichez le code QR.</p>
+  <button id="btn-plat" class="primaire large">Ajouter un plat</button>
   <div id="qr-plats" class="carte qr-carte" hidden>
     <img id="qr-img" alt="Code QR de la page des allergènes" width="132" height="132">
     <div>
@@ -184,22 +183,22 @@
       <div class="boutons"><button id="qr-imprimer" class="primaire petit">Imprimer l'affiche</button><a id="qr-lien" class="bouton petit" target="_blank" rel="noopener">Voir la page</a></div>
     </div>
   </div>
-  <p id="qr-sans-equipe" class="aide petit-texte">Pour avoir un code QR, partage d'abord le registre : bouton Exporter, puis Équipe. Ça marche même si tu travailles seul.</p>
+  <p id="qr-sans-equipe" class="aide petit-texte">Pour avoir un code QR, créez d'abord un compte : bouton Menu, puis Équipe.</p>
   <ul id="liste-plats" class="liste-simple"></ul>
-  <p id="plats-vide" class="vide" hidden>Aucun plat pour le moment. Ajoute tes plats et coche ce qu'ils contiennent.</p>
+  <p id="plats-vide" class="vide" hidden>Aucun plat pour le moment. Ajoutez vos plats et cochez ce qu'ils contiennent.</p>
 </main>
 
 <main id="vue-bris" hidden>
   <nav class="onglets sous-onglets"><button data-aller="temps">Froid <span class="compte" data-compte="temps"></span></button><button data-aller="chaud" class="sans-vaccins">Chaud <span class="compte" data-compte="chaud"></span></button><button data-aller="refroid" class="sans-vaccins">Refroidir <span class="compte" data-compte="refroid"></span></button><button data-aller="bris" class="si-vaccins">Bris <span class="compte" data-compte="bris"></span></button></nav>
   <p class="aide">Un bris survient dès qu'un vaccin est exposé sous 2 °C ou au-dessus de 8 °C (PIQ). Mettez les produits en quarantaine sans les jeter, puis avisez votre direction de santé publique : c'est elle qui décide de les garder ou de les détruire. Gardez les relevés 4 ans.</p>
-  <button id="btn-bris" class="primaire large">+ Noter un bris</button>
+  <button id="btn-bris" class="primaire large">Noter un bris</button>
   <ul id="liste-bris" class="liste-simple"></ul>
-  <p id="bris-vide" class="vide" hidden>Aucun bris noté. Tant mieux.</p>
+  <p id="bris-vide" class="vide" hidden>Aucun bris noté.</p>
 </main>
 
 <main id="vue-rappels" hidden>
   <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
-  <p class="aide">Les rappels d'aliments de l'Agence canadienne d'inspection des aliments (ACIA), des 60 derniers jours. Cuisto les compare à tes produits, tes plats et tes fournisseurs.</p>
+  <p class="aide">Rappels de l'Agence canadienne d'inspection des aliments (ACIA) des 60 derniers jours, comparés à vos produits, vos plats et vos fournisseurs.</p>
   <div id="rappels-touches" class="cartes"></div>
   <h2 class="titre-groupe">Tous les rappels récents</h2>
   <ul id="liste-rappels" class="liste-simple"></ul>
@@ -207,14 +206,14 @@
 </main>
 
 <main id="vue-sites" hidden>
-  <p class="aide">Tous tes établissements pour les 7 derniers jours. Le score tient compte des relevés de température faits, des problèmes sans mesure notée et de la dernière inspection maison.</p>
+  <p class="aide">Tous vos établissements pour les 7 derniers jours. Le score tient compte des relevés de température faits, des problèmes sans mesure notée et de la dernière inspection maison.</p>
   <div id="sites" class="cartes"></div>
-  <p id="sites-vide" class="vide" hidden>Aucun établissement pour le moment. Partage d'abord le registre de ton établissement (Exporter, puis Équipe), ou ajoute-en un plus bas.</p>
+  <p id="sites-vide" class="vide" hidden>Aucun établissement pour le moment. Créez d'abord un compte (Menu, puis Équipe), ou ajoutez-en un plus bas.</p>
   <form id="form-site" class="carte">
     <label>Ajouter un établissement
-      <input id="site-lien" placeholder="Colle ici son lien d'invitation" autocomplete="off">
+      <input id="site-lien" placeholder="Collez ici son lien d'invitation" autocomplete="off">
     </label>
-    <p class="aide petit-texte">Dans l'autre établissement : bouton Exporter, puis Équipe, puis Inviter quelqu'un. Envoie-toi le lien et colle-le ici.</p>
+    <p class="aide petit-texte">Dans l'autre établissement : bouton Menu, puis Équipe, puis Inviter quelqu'un. Envoyez-vous le lien et collez-le ici.</p>
     <div class="boutons"><button type="submit" class="primaire">Ajouter</button></div>
   </form>
   <button id="sites-maj" class="ghost centre">Mettre à jour</button>
@@ -222,7 +221,7 @@
 
 <main id="vue-inspection" hidden>
   <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
-  <p class="aide">Une fois par mois, fais le tour de la cuisine comme le ferait un inspecteur. Pour chaque point non conforme, note la correction à faire.</p>
+  <p class="aide">Une fois par mois, faites le tour de la cuisine comme le ferait un inspecteur et notez les corrections à faire.</p>
   <div id="insp-etat" class="carte"><p id="insp-statut" class="statut"></p><button id="insp-commencer" class="primaire">Commencer l'inspection du mois</button></div>
   <div id="insp-form" hidden></div>
   <div id="insp-fin" class="boutons col" hidden><button id="insp-terminer" class="primaire">Terminer l'inspection</button><button id="insp-annuler" class="ghost">Abandonner cette inspection</button></div>
@@ -365,7 +364,7 @@
       <button type="submit" class="primaire petit">Enregistrer</button>
     </header>
     <div class="dlg-corps">
-      <p class="aide">Des huîtres ? Ajoute aussi le lot dans Huîtres pour l'étiquette.</p>
+      <p class="aide">Des huîtres ? Ajoutez aussi le lot dans Huîtres pour l'étiquette.</p>
       <label>Date *
         <input id="rec-date" type="date" required>
       </label>
@@ -488,7 +487,7 @@
       <label class="photo-zone">
         <input id="f-photo" type="file" accept="image/*" hidden>
         <img id="f-photo-apercu" alt="" hidden>
-        <span id="f-photo-texte">+ Photo de l'étiquette</span>
+        <span id="f-photo-texte">Photo de l'étiquette</span>
       </label>
       <button type="button" id="f-photo-retirer" class="lien" hidden>Retirer la photo</button>
       <p id="f-lecture" class="lecture" role="status" hidden></p>
@@ -542,7 +541,7 @@
 <!-- Détail d'un lot -->
 <dialog id="dlg-detail" class="plein">
   <header class="dlg-tete">
-    <button type="button" class="ghost" data-fermer>← Retour</button>
+    <button type="button" class="ghost" data-fermer>Retour</button>
     <h2>Lot</h2>
     <button type="button" class="ghost" id="d-modifier">Modifier</button>
   </header>
@@ -566,14 +565,36 @@
 </dialog>
 
 <!-- Menu export -->
-<dialog id="dlg-menu" class="petit-dlg">
-  <h2>Exporter</h2>
+<dialog id="dlg-menu" class="plein">
+  <header class="dlg-tete">
+    <button type="button" class="ghost" data-fermer>Fermer</button>
+    <h2>Menu</h2>
+    <span class="dlg-equilibre" aria-hidden="true"></span>
+  </header>
+  <div class="dlg-corps">
+  <section>
+  <h3>Rapport pour l'inspecteur</h3>
+  <p class="aide">Tout le registre dans un seul document, avec une page résumé.</p>
   <label>Période
     <select id="periode">
       <option value="90">90 derniers jours</option>
       <option value="365">12 derniers mois</option>
       <option value="tout">Tout le registre</option>
     </select>
+  </label>
+  <div class="boutons col"><button id="exp-rapport" class="primaire">Créer le rapport PDF</button></div>
+  <div id="export-section">
+    <h4 id="export-titre">Seulement cette page</h4>
+    <div class="boutons deux">
+      <button id="exp-pdf">PDF</button>
+      <button id="exp-csv">Excel (CSV)</button>
+    </div>
+  </div>
+  </section>
+  <section>
+  <h3>Établissement</h3>
+  <label>Nom de l'établissement (sur le rapport)
+    <input id="nom-resto" autocomplete="organization" placeholder="ex. Chez Marcel, Résidence des Érables">
   </label>
   <label>Type d'établissement
     <select id="type-etab">
@@ -584,54 +605,42 @@
       <option value="pharmacie">Pharmacie ou clinique (vaccins)</option>
     </select>
   </label>
-  <label>Nom de l'établissement (sur le rapport)
-    <input id="nom-resto" autocomplete="organization" placeholder="ex. Chez Marcel, Résidence des Érables">
-  </label>
-  <div class="boutons col">
-    <button id="exp-rapport" class="primaire">Rapport complet pour l'inspecteur (PDF)</button>
-    <button id="btn-abo" type="button" class="ghost">Abonnement</button>
-  </div>
-  <p class="aide petit-texte">Huîtres, températures, refroidissements et livraisons dans un seul document, avec une page résumé.</p>
-  <div id="export-section">
-    <h3 id="export-titre">Seulement cette page</h3>
-    <div class="boutons col">
-      <button id="exp-pdf">PDF de cette page</button>
-      <button id="exp-csv">Fichier CSV (Excel)</button>
-    </div>
-  </div>
-  <hr>
+  <div class="boutons col"><button id="ouvrir-sites">Voir mes établissements</button></div>
+  </section>
+  <section>
   <h3>Équipe</h3>
   <div id="equipe-off">
-    <p class="aide">Pour l'instant, le registre est seulement dans ce téléphone. Partage-le avec ton équipe : chaque personne note sur son téléphone, et tout le monde voit le même registre.</p>
+    <p class="aide">Le registre est seulement dans ce téléphone. Avec un compte, chaque employé note sur son téléphone et tout le monde voit le même registre.</p>
     <div class="boutons col"><button id="eq-creer" class="primaire">Créer mon compte et partager</button><button id="eq-connexion" class="ghost">J'ai déjà un compte</button></div>
   </div>
   <div id="equipe-on" hidden>
     <p class="aide" id="eq-etat"></p>
-    <div id="cpt-gerer" hidden>
-      <p class="aide" id="cpt-qui"></p>
-      <div class="boutons col"><button id="cpt-changer" class="ghost">Changer mon mot de passe</button></div>
-    </div>
     <input id="eq-lien" readonly hidden aria-label="Lien d'invitation à copier">
     <div class="boutons col">
-      <button id="eq-inviter" class="primaire">Inviter quelqu'un</button>
+      <button id="eq-inviter">Inviter quelqu'un</button>
       <button id="eq-couper">Couper l'accès des autres téléphones</button>
-      <button id="eq-quitter" class="ghost">Quitter l'équipe sur ce téléphone</button>
     </div>
-    <h3>Alertes</h3>
-    <p class="aide" id="al-etat">Reçois une alerte sur ce téléphone quand un capteur trouve un frigo trop chaud, même quand l'app est fermée.</p>
+    <h4>Alertes</h4>
+    <p class="aide" id="al-etat">Recevez une alerte sur ce téléphone quand un capteur trouve un frigo trop chaud, même quand l'app est fermée.</p>
     <div class="boutons col">
-      <button id="al-activer" class="primaire">Recevoir les alertes sur ce téléphone</button>
+      <button id="al-activer">Recevoir les alertes sur ce téléphone</button>
       <button id="al-essai" hidden>Envoyer une alerte d'essai</button>
-      <button id="al-arreter" class="ghost" hidden>Arrêter les alertes sur ce téléphone</button>
+      <button id="al-arreter" hidden>Arrêter les alertes sur ce téléphone</button>
     </div>
   </div>
-  <hr>
-  <h3>Mes établissements</h3>
-  <p class="aide">Plusieurs restos ou résidences ? Vois-les tous sur un seul écran, avec un score pour la semaine.</p>
-  <div class="boutons col"><button id="ouvrir-sites">Tableau de mes établissements</button></div>
-  <hr>
+  </section>
+  <section>
+  <h3>Compte</h3>
+  <p class="aide" id="cpt-qui"></p>
+  <div class="boutons col">
+    <button id="btn-abo" type="button">Abonnement</button>
+    <div id="cpt-gerer" hidden><button id="cpt-changer">Changer mon mot de passe</button></div>
+    <button id="eq-quitter" hidden>Quitter l'équipe sur ce téléphone</button>
+  </div>
+  </section>
+  <section>
   <h3>Sauvegarde</h3>
-  <p class="aide" id="txt-sauvegarde">Tout est gardé seulement dans ce téléphone. Fais une copie de temps en temps (photos comprises). Sur iPhone, choisis « Enregistrer dans Fichiers » (iCloud Drive) ou envoie-la-toi par courriel. L'écran Aujourd'hui te le rappelle.</p>
+  <p class="aide" id="txt-sauvegarde">Tout est gardé seulement dans ce téléphone. Faites une copie de temps en temps, photos comprises. Sur iPhone, choisissez « Enregistrer dans Fichiers ». L'écran Aujourd'hui vous le rappelle.</p>
   <p class="aide" id="etat-copie"></p>
   <div class="boutons col">
     <button id="sauver">Faire une copie de sauvegarde</button>
@@ -640,13 +649,14 @@
     </label>
   </div>
   <p class="aide petit-texte" id="note-huitres">Règle suivie : garder chaque étiquette 90 jours après le jour où le contenant est vidé. <a href="#" id="lien-regles">D'où vient cette règle ?</a></p>
-  <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
+  </section>
+  </div>
 </dialog>
 
 <dialog id="dlg-bris" class="petit-dlg">
   <form id="form-bris" method="dialog">
     <h2 id="bris-titre">Bris de la chaîne de froid</h2>
-    <p class="aide"><b id="bris-appareil"></b> · Mettez les produits en quarantaine, ne les jetez pas avant la réponse de la santé publique.</p>
+    <p class="aide"><b id="bris-appareil"></b>. Mettez les produits en quarantaine, ne les jetez pas avant la réponse de la santé publique.</p>
     <div class="trois-champs">
       <label>Courante (°C)<input id="bris-courante" type="number" step="0.1" required></label>
       <label>Minimale (°C)<input id="bris-mini" type="number" step="0.1"></label>
@@ -697,32 +707,32 @@
 <dialog id="dlg-capteur" class="petit-dlg">
   <h2 id="cap-titre">Capteur</h2>
   <p class="aide">Un capteur sans fil dans l'appareil note la température tout seul : une ligne au registre toutes les 4 heures, et tout de suite si c'est trop chaud deux mesures de suite.</p>
-  <p class="aide" id="cap-sans-equipe">Pour brancher un capteur, partage d'abord le registre : bouton Exporter, puis Équipe. Ça marche même si tu travailles seul.</p>
+  <p class="aide" id="cap-sans-equipe">Pour brancher un capteur, créez d'abord un compte : bouton Menu, puis Équipe.</p>
   <div id="cap-avec">
     <p class="aide" id="cap-etat"></p>
     <div class="boutons col" id="cap-creer"><button id="cap-brancher" class="primaire">Créer l'adresse du capteur</button></div>
     <div id="cap-adresse" hidden>
-      <label>Adresse à mettre dans l'app du capteur (envoi web ou « webhook »)
+      <label>Adresse à mettre dans l'app du capteur (envoi web ou « webhook »)
         <input id="cap-url" readonly>
       </label>
       <div class="boutons col">
         <button id="cap-copier" class="primaire">Copier l'adresse</button>
         <button id="cap-retirer">Retirer le capteur</button>
       </div>
-      <p class="aide petit-texte">Le capteur envoie la température en °C (champ c, temp ou temperature) ou en °F (champ f ou TempF). Garde cette adresse pour toi : elle permet d'écrire dans ton registre.</p>
+      <p class="aide petit-texte">Le capteur envoie la température en °C (champ c, temp ou temperature) ou en °F (champ f ou TempF). Gardez cette adresse pour vous : elle permet d'écrire dans votre registre.</p>
     </div>
   </div>
   <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
 </dialog>
 
 <dialog id="dlg-equipe" class="petit-dlg">
-  <h2 id="eq-titre">Partager avec mon équipe</h2>
+  <h2 id="eq-titre">Partager avec l'équipe</h2>
   <p class="aide" id="eq-texte"></p>
   <form id="form-equipe">
-    <label>Ton prénom
+    <label>Votre prénom
       <input id="eq-prenom" autocomplete="given-name" maxlength="30" required>
     </label>
-    <p class="aide petit-texte">Il apparaît à côté de ce que tu notes, pour savoir qui a fait quoi.</p>
+    <p class="aide petit-texte">Il apparaît à côté de ce que vous notez, pour savoir qui a fait quoi.</p>
     <div class="boutons">
       <button type="button" class="ghost" data-fermer>Annuler</button>
       <button type="submit" class="primaire" id="eq-ok">Continuer</button>
@@ -789,7 +799,7 @@
   <h2>Abonnement</h2>
   <p class="aide" id="abo-etat"></p>
   <ul class="abo-offres" id="abo-offres"></ul>
-  <p class="aide petit-texte">Prix en dollars canadiens. Sans contrat : vous arrêtez quand vous voulez. Le paiement se fait sur la page sécurisée de Stripe — aucun numéro de carte ne passe par Cuisto.</p>
+  <p class="aide petit-texte">Prix en dollars canadiens. Sans contrat : vous arrêtez quand vous voulez. Le paiement se fait sur la page sécurisée de Stripe : aucun numéro de carte ne passe par Cuisto.</p>
   <p class="aide petit-texte">Même sans abonnement, votre registre reste lisible et le rapport PDF fonctionne toujours. C'est votre document.</p>
   <div class="boutons col">
     <button id="abo-portail" type="button" class="ghost" hidden>Gérer ma carte et mes factures</button>
@@ -801,7 +811,7 @@
   <h2>D'où vient la règle des 90 jours</h2>
   <p>Selon le gouvernement canadien (ACIA), l'étiquette des huîtres en écaille doit indiquer la <b>date de transformation</b> et le <b>lieu de récolte</b> (Règlement sur la salubrité des aliments au Canada, art. 262).</p>
   <p>Pour les restaurants, la pratique en Amérique du Nord est de garder l'étiquette <b>90 jours après avoir vidé le contenant</b>, classée par date. C'est le délai pour qu'une hépatite A se déclare et qu'on puisse retrouver le lot.</p>
-  <p>Nous n'avons pas trouvé de texte du Québec qui fixe ce délai. Le MAPAQ demande un registre des mollusques. <b>À faire confirmer par l'inspecteur du MAPAQ.</b> Garde aussi les vraies étiquettes : la photo est une copie.</p>
+  <p>Nous n'avons pas trouvé de texte du Québec qui fixe ce délai. Le MAPAQ demande un registre des mollusques. <b>À faire confirmer par l'inspecteur du MAPAQ.</b> Gardez aussi les vraies étiquettes : la photo est une copie.</p>
   <ul class="sources">
     <li><a href="https://inspection.canada.ca/etiquetage-des-aliments/etiquetage/industrie/poisson/fra/1630326254350/1630326374266" target="_blank" rel="noopener">ACIA : étiquetage du poisson et des mollusques</a></li>
     <li><a href="https://www.bccdc.ca/resource-gallery/Documents/Educational%20Materials/EH/FPS/Fish/GuideForRestaurantsServingRawOystersAndBivalveShellfish.pdf" target="_blank" rel="noopener">BCCDC : guide pour les restaurants qui servent des huîtres crues (anglais)</a></li>
@@ -813,14 +823,14 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=34"></script>
-<script src="resto.js?v=34"></script>
-<script src="cuisine.js?v=34"></script>
-<script src="extras.js?v=34"></script>
-<script src="vaccins.js?v=34"></script>
-<script src="options.js?v=34"></script>
-<script src="sync.js?v=34"></script>
-<script src="abo.js?v=34"></script>
-<script src="compte.js?v=34"></script>
+<script src="app.js?v=35"></script>
+<script src="resto.js?v=35"></script>
+<script src="cuisine.js?v=35"></script>
+<script src="extras.js?v=35"></script>
+<script src="vaccins.js?v=35"></script>
+<script src="options.js?v=35"></script>
+<script src="sync.js?v=35"></script>
+<script src="abo.js?v=35"></script>
+<script src="compte.js?v=35"></script>
 </body>
 </html>

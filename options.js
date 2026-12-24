@@ -31,7 +31,7 @@ async function rafraichirPlats() {
     const sup = element('button', 'ghost suppr', '✕');
     sup.setAttribute('aria-label', 'Supprimer ' + p.nom);
     sup.onclick = async () => {
-      if (!confirm(`Supprimer « ${p.nom} » ?`)) return;
+      if (!confirm(`Supprimer « ${p.nom} » ?`)) return;
       await effacer('plats', p.id); rafraichirPlats();
     };
     li.append(infos, sup);
@@ -174,7 +174,7 @@ async function rafraichirInspections() {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
     infos.append(element('div', 'titre', `${dateLisible(i.date)} : ${score(i)} % conforme`),
-      element('div', 'meta', `${non.length ? `${non.length} point(s) à corriger` : 'Tout est conforme'}${i.par ? ` · par ${i.par}` : ''}`));
+      element('div', 'meta', `${non.length ? `${plur(non.length, 'point')} à corriger` : 'Tout est conforme'}${i.par ? `, par ${i.par}` : ''}`));
     for (const [code, x] of non) infos.appendChild(element('div', 'meta', `${TEXTE_POINT[code] || code} : ${x.note || 'correction pas notée'}`));
     li.appendChild(infos);
     ul.appendChild(li);
@@ -232,7 +232,7 @@ function afficherFormulaire() {
     }
   }
   const reste = TOUS_POINTS.filter(([code]) => !enCours.reponses[code]?.r).length;
-  $('#insp-terminer').textContent = reste ? `Terminer l'inspection (${reste} point(s) sans réponse)` : "Terminer l'inspection";
+  $('#insp-terminer').textContent = reste ? `Terminer l'inspection (${plur(reste, 'point')} sans réponse)` : "Terminer l'inspection";
 }
 
 $('#insp-commencer').addEventListener('click', async () => {
@@ -247,9 +247,9 @@ $('#insp-commencer').addEventListener('click', async () => {
 });
 $('#insp-terminer').addEventListener('click', async () => {
   const reste = TOUS_POINTS.filter(([code]) => !enCours.reponses[code]?.r).length;
-  if (reste) { alert(`Il reste ${reste} point(s) sans réponse. Réponds Oui, Non ou Sans objet à chacun.`); return; }
+  if (reste) { alert(`Il reste ${plur(reste, 'point')} sans réponse. Répondez Oui, Non ou Sans objet à chacun.`); return; }
   const sansNote = Object.values(enCours.reponses).filter((x) => x.r === 'non' && !x.note).length;
-  if (sansNote && !confirm(`${sansNote} point(s) non conforme(s) sans correction notée. Terminer quand même ?`)) return;
+  if (sansNote && !confirm(`${plur(sansNote, 'point non conforme', 'points non conformes')} sans correction notée. Terminer quand même ?`)) return;
   enCours.terminee = true;
   enCours.date = aujourdhui();
   enCours.score = score(enCours);
@@ -329,7 +329,7 @@ async function rafraichirRappels() {
     const titre = element('b'); titre.appendChild(lien);
     carte.append(titre,
       element('p', 'statut' + (vu ? '' : ' rouge'), `Touche peut-être : ${n.join(', ')}`),
-      element('p', 'meta', `Publié le ${dateLisible(rappel.date)}${vu ? ' · vérifié' : ''}`));
+      element('p', 'meta', `Publié le ${dateLisible(rappel.date)}${vu ? ', vérifié' : ''}`));
     if (!vu) {
       const b = element('button', 'primaire petit', "C'est vérifié");
       b.onclick = () => { ecrire('rappelsVus', [...rappelsVus(), rappel.guid].slice(-300)); rafraichirRappels(); majAujourdhui(); };
@@ -352,7 +352,7 @@ async function rafraichirRappels() {
   const cache = lireRappelsCache();
   $('#rappels-etat').textContent = !rappels.length
     ? (cache.t ? 'Aucun rappel reçu pour le moment.' : "Les rappels s'affichent quand le téléphone a du réseau.")
-    : `${rappels.length} rappel(s) d'aliments depuis 60 jours. Source : Agence canadienne d'inspection des aliments.`;
+    : `${plur(rappels.length, 'rappel')} d'aliments depuis 60 jours. Source : Agence canadienne d'inspection des aliments.`;
 }
 
 /* ================= Tableau multi-sites ================= */
@@ -391,9 +391,9 @@ async function rafraichirSites() {
       const sc = element('span', 'site-score ' + (r.score >= 85 ? 'bon' : r.score >= 60 ? 'moyen' : 'faible'), String(r.score));
       sc.appendChild(element('small', '', ' %'));
       tete.appendChild(sc);
-      ligne(`Températures du froid : ${r.froid.faits} relevé(s) sur ${r.froid.attendus} prévus`, r.froid.faits < r.froid.attendus * 0.6 ? 'orange' : '');
-      if (r.sansMesure) ligne(`${r.sansMesure} problème(s) de température sans mesure notée`, 'rouge');
-      else if (r.froid.hors + r.chaud.hors) ligne(`${r.froid.hors + r.chaud.hors} problème(s) de température, mesure notée`);
+      ligne(`Températures du froid : ${plur(r.froid.faits, 'relevé')} sur ${r.froid.attendus} prévus`, r.froid.faits < r.froid.attendus * 0.6 ? 'orange' : '');
+      if (r.sansMesure) ligne(`${plur(r.sansMesure, 'problème')} de température sans mesure notée`, 'rouge');
+      else if (r.froid.hors + r.chaud.hors) ligne(`${plur(r.froid.hors + r.chaud.hors, 'problème')} de température, mesure notée`);
       ligne(`Nettoyages cochés : ${r.nettoyages}`, r.nettoyages ? '' : 'orange');
       ligne(r.inspection ? `Inspection maison : ${r.inspection.score} % le ${dateLisible(r.inspection.date)}` : 'Aucune inspection maison', r.inspection && r.inspection.date >= ajouterJours(aujourdhui(), -45) ? '' : 'orange');
       for (const n of r.capteurs.chauds) ligne(`Capteur, trop chaud : ${n}`, 'rouge');
@@ -404,11 +404,11 @@ async function rafraichirSites() {
     if (!s.ici) {
       const b = element('button', 'ghost petit', 'Retirer du tableau');
       b.onclick = () => {
-        if (!confirm(`Retirer « ${(r && r.nom) || s.nom || 'cet établissement'} » du tableau ? Rien n'est effacé dans l'établissement.`)) return;
+        if (!confirm(`Retirer « ${(r && r.nom) || s.nom || 'cet établissement'} » du tableau ? Rien n'est effacé dans l'établissement.`)) return;
         ecrire('sites', sitesSuivis().filter((x) => x.cuisine !== s.cuisine)); rafraichirSites();
       };
       carte.appendChild(b);
-    } else carte.appendChild(element('p', 'meta', 'Ton établissement sur ce téléphone'));
+    } else carte.appendChild(element('p', 'meta', 'Votre établissement sur ce téléphone'));
     zone.appendChild(carte);
   }
 }
@@ -426,7 +426,7 @@ $('#form-site').addEventListener('submit', async (e) => {
     toast(`${r.nom || 'Établissement'} ajouté`);
     rafraichirSites();
   } catch (err) {
-    alert(err.statut === 401 ? "Ce lien ne marche plus. Demande un nouveau lien d'invitation." : 'Impossible de joindre le serveur de Cuisto. Vérifie ta connexion Internet.');
+    alert(err.statut === 401 ? "Ce lien ne marche plus. Demandez un nouveau lien d'invitation." : 'Impossible de joindre le serveur de Cuisto. Vérifiez votre connexion Internet.');
   }
 });
 
@@ -434,7 +434,7 @@ $('#form-site').addEventListener('submit', async (e) => {
 function jourOptions() {
   const items = [];
   const aVerifier = rappelsTouches.filter((x) => !rappelsVus().includes(x.rappel.guid)).length;
-  if (aVerifier) items.push(['rouge', "Rappel d'aliment", `${aVerifier} rappel(s) touchent peut-être tes produits`, 'rappels']);
+  if (aVerifier) items.push(['rouge', "Rappel d'aliment", `${plur(aVerifier, 'rappel touche', 'rappels touchent')} peut-être vos produits`, 'rappels']);
   if (!inspectionDuMois()) items.push(['', 'Inspection maison', enCours ? 'Commencée, à terminer' : 'Le tour de la cuisine du mois est à faire', 'inspection']);
   return items;
 }

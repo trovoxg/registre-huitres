@@ -34,10 +34,10 @@ async function rafraichirChaud() {
     tete.append(element('b', '', ap.nom), element('span', 'sous', `min ${MIN_MAINTIEN} °C`));
     const statut = element('p', 'statut');
     if (!duJour.length) {
-      statut.classList.add('rouge');
+      statut.classList.add('attente');
       statut.textContent = "Pas encore noté aujourd'hui";
     } else {
-      statut.textContent = "Aujourd'hui : " + duJour.slice(-4).map((c) => `${nombre(c.valeur)} °C (${heureLisible(c.heure)})`).join(' · ');
+      statut.textContent = "Aujourd'hui : " + duJour.slice(-4).map((c) => `${nombre(c.valeur)} °C (${heureLisible(c.heure)})`).join(', ');
       if (duJour.some(tropFroid)) statut.classList.add('rouge');
     }
     const form = element('form', 'saisie');
@@ -50,7 +50,7 @@ async function rafraichirChaud() {
       const valeur = Number(champ.value);
       if (!Number.isFinite(valeur)) return;
       const c = { id: nouvelId(), sorte: 'maintien', appareilId: ap.id, nom: ap.nom, categorie: '', min: MIN_MAINTIEN, valeur, date: auj, heure: heureMaintenant(), mesure: '', cree: Date.now() };
-      if (tropFroid(c)) noterMesure(c, `${nombre(valeur)} °C : c'est trop froid (minimum ${MIN_MAINTIEN} °C).\nQu'as-tu fait ? (ex. réchauffé à 74 °C, jeté, appareil réglé plus fort)`);
+      if (tropFroid(c)) noterMesure(c, `${nombre(valeur)} °C : c'est trop froid (minimum ${MIN_MAINTIEN} °C).\nQu'avez-vous fait ? (ex. réchauffé à 74 °C, jeté, appareil réglé plus fort)`);
       await sauver('chaud', c);
       toast(tropFroid(c) ? 'Noté : trop froid' : 'Température notée');
       rafraichirChaud();
@@ -66,14 +66,14 @@ async function rafraichirChaud() {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
     infos.append(element('div', 'titre', `${c.nom} : ${nombre(c.valeur)} °C`),
-      element('div', 'meta', `${SORTE[c.sorte]}${c.categorie ? ' · ' + c.categorie : ''} · min ${c.min} °C · ${dateLisible(c.date)} · ${heureLisible(c.heure)}`));
+      element('div', 'meta', `${SORTE[c.sorte]}${c.categorie ? ', ' + c.categorie : ''}, min ${c.min} °C, ${dateLisible(c.date)}, ${heureLisible(c.heure)}`));
     if (tropFroid(c)) {
       infos.appendChild(element('span', 'tag rouge', 'Pas assez chaud'));
       if (c.mesure) infos.appendChild(element('div', 'meta', 'Mesure prise : ' + c.mesure));
       else {
         const b = element('button', 'lien', 'Ajouter la mesure prise');
         b.onclick = async () => {
-          const m = prompt("Qu'as-tu fait ? (ex. cuisson prolongée, réchauffé, jeté)");
+          const m = prompt("Qu'avez-vous fait ? (ex. cuisson prolongée, réchauffé, jeté)");
           if (m) { c.mesure = m; await sauver('chaud', c); rafraichirChaud(); }
         };
         infos.appendChild(b);
@@ -88,7 +88,7 @@ async function rafraichirChaud() {
     li.append(infos, sup);
     ul.appendChild(li);
   }
-  if (!chauds.length) ul.appendChild(element('li', 'vide', 'Rien de noté pour le moment. Note la température au cœur des viandes à la fin de la cuisson.'));
+  if (!chauds.length) ul.appendChild(element('li', 'vide', 'Rien de noté pour le moment. Notez la température au cœur des viandes à la fin de la cuisson.'));
   compte('chaud', chaudsManquants());
   majAujourdhui();
 }
@@ -111,7 +111,7 @@ $('#form-cuisson').addEventListener('submit', async (e) => {
   const [, categorie, min] = CUISSONS.find(([cle]) => cle === selCuisson.value);
   const nom = $('#cu-aliment').value.trim() || categorie;
   const c = { id: nouvelId(), sorte: 'cuisson', appareilId: '', nom, categorie, min, valeur, date: aujourdhui(), heure: heureMaintenant(), mesure: '', cree: Date.now() };
-  if (tropFroid(c)) noterMesure(c, `${nombre(valeur)} °C : pas assez cuit (minimum ${min} °C au cœur).\nQu'as-tu fait ? (ex. cuisson prolongée puis vérifiée)`);
+  if (tropFroid(c)) noterMesure(c, `${nombre(valeur)} °C : pas assez cuit (minimum ${min} °C au cœur).\nQu'avez-vous fait ? (ex. cuisson prolongée puis vérifiée)`);
   await sauver('chaud', c);
   toast(tropFroid(c) ? 'Noté : pas assez cuit' : 'Cuisson notée');
   $('#cu-aliment').value = ''; $('#cu-temp').value = '';
@@ -124,11 +124,11 @@ function afficherAppareilsChauds() {
   for (const ap of appareilsChauds()) {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
-    infos.append(element('div', 'titre', ap.nom), element('div', 'meta', `Maintien au chaud · min ${MIN_MAINTIEN} °C`));
+    infos.append(element('div', 'titre', ap.nom), element('div', 'meta', `Maintien au chaud, min ${MIN_MAINTIEN} °C`));
     const sup = element('button', 'ghost suppr', '✕');
     sup.setAttribute('aria-label', 'Retirer ' + ap.nom);
     sup.onclick = () => {
-      if (!confirm(`Retirer « ${ap.nom} » ? Ses relevés déjà notés sont gardés.`)) return;
+      if (!confirm(`Retirer « ${ap.nom} » ? Ses relevés déjà notés sont gardés.`)) return;
       ecrire('appareilsChauds', appareilsChauds().filter((x) => x.id !== ap.id));
       afficherAppareilsChauds(); rafraichirChaud();
     };
@@ -265,7 +265,7 @@ async function rafraichirNettoyage() {
       const txt = element('span', 'txt-nettoyage');
       txt.append(element('span', '', t.nom));
       const quand = fait
-        ? (fait.date === aujourdhui() ? `Fait aujourd'hui à ${heureLisible(fait.heure)}` : `Fait le ${dateLisible(fait.date)}`)
+        ? (fait.date === aujourdhui() ? `Fait aujourd'hui à ${heureLisible(fait.heure)}` : `Fait le ${dateCourte(fait.date)}`)
         : (freq === 'jour' ? '' : freq === 'semaine' ? 'Pas encore fait cette semaine' : 'Pas encore fait ce mois-ci');
       if (quand) txt.append(element('small', 'quand', quand));
       label.append(cb, txt);
@@ -290,7 +290,7 @@ async function rafraichirNettoyage() {
   for (const f of nettoyagesFaits.slice(0, 30)) {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
-    infos.append(element('div', 'titre', f.nom), element('div', 'meta', `${dateLisible(f.date)} · ${heureLisible(f.heure)} · ${FREQ[f.freq].toLowerCase()}`));
+    infos.append(element('div', 'titre', f.nom), element('div', 'meta', `${dateCourte(f.date)}, ${heureLisible(f.heure)}, ${FREQ[f.freq].toLowerCase()}`));
     li.append(infos);
     hist.appendChild(li);
   }
@@ -309,7 +309,7 @@ function afficherNettoyages() {
     const sup = element('button', 'ghost suppr', '✕');
     sup.setAttribute('aria-label', 'Retirer ' + t.nom);
     sup.onclick = () => {
-      if (!confirm(`Retirer « ${t.nom} » de la liste ? Ce qui a déjà été coché est gardé.`)) return;
+      if (!confirm(`Retirer « ${t.nom} » de la liste ? Ce qui a déjà été coché est gardé.`)) return;
       ecrire('nettoyages', nettoyages().filter((x) => x.id !== t.id));
       afficherNettoyages(); rafraichirNettoyage();
     };
@@ -366,7 +366,7 @@ async function rafraichirThermos() {
   for (const t of thermos.slice(0, 12)) {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
-    infos.append(element('div', 'titre', `${t.nom} : ${nombre(t.valeur)} °C`), element('div', 'meta', `${dateLisible(t.date)} · ${heureLisible(t.heure)}`));
+    infos.append(element('div', 'titre', `${t.nom} : ${nombre(t.valeur)} °C`), element('div', 'meta', `${dateCourte(t.date)}, ${heureLisible(t.heure)}`));
     if (!thermoJuste(t)) {
       infos.appendChild(element('span', 'tag rouge', 'Pas juste'));
       if (t.mesure) infos.appendChild(element('div', 'meta', 'Mesure prise : ' + t.mesure));
@@ -389,7 +389,7 @@ $('#form-thermo').addEventListener('submit', async (e) => {
   const nom = $('#th-nom').value.trim() || 'Thermomètre';
   ecrire('dernierThermo', nom);
   const t = { id: nouvelId(), nom, valeur, date: aujourdhui(), heure: heureMaintenant(), mesure: '', cree: Date.now() };
-  if (!thermoJuste(t)) t.mesure = prompt(`${nombre(valeur)} °C : le thermomètre n'est pas juste (il devrait indiquer 0 °C).\nQu'as-tu fait ? (ex. réglé à 0, remplacé)`) || '';
+  if (!thermoJuste(t)) t.mesure = prompt(`${nombre(valeur)} °C : le thermomètre n'est pas juste (il devrait indiquer 0 °C).\nQu'avez-vous fait ? (ex. réglé à 0, remplacé)`) || '';
   await sauver('thermos', t);
   toast(thermoJuste(t) ? 'Thermomètre juste' : 'Noté : thermomètre pas juste');
   $('#th-temp').value = '';
@@ -416,9 +416,9 @@ function jourCuisine() {
   const items = [];
   const auj = aujourdhui();
   const horsDuJour = chauds.filter((c) => c.date === auj && tropFroid(c) && !c.mesure).length;
-  if (horsDuJour) items.push(['rouge', 'Au chaud', `${horsDuJour} température(s) trop basse(s) sans mesure notée`, 'chaud']);
+  if (horsDuJour) items.push(['rouge', 'Au chaud', `${plur(horsDuJour, 'température trop basse', 'températures trop basses')} sans mesure notée`, 'chaud']);
   const manquants = chaudsManquants();
-  if (manquants) items.push(['orange', 'Au chaud', `${manquants} appareil(s) pas encore noté(s) aujourd'hui`, 'chaud']);
+  if (manquants) items.push(['orange', 'Au chaud', `${plur(manquants, 'appareil')} à noter aujourd'hui`, 'chaud']);
   const aFaire = nettoyages().filter((t) => !faitPour(t).length);
   if (aFaire.length) {
     const duJour = aFaire.filter((t) => t.freq === 'jour').length;
