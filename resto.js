@@ -837,6 +837,8 @@ function majAujourdhui() {
     const b = element('button', 'carte-jour ' + niveau);
     const t = element('span', 'txt');
     t.append(element('b', '', titre), element('span', '', texte));
+    const nom = titre === 'Thermomètre' ? 'thermo' : page;
+    if (document.getElementById('i-' + nom)) b.innerHTML = `<svg aria-hidden="true"><use href="#i-${nom}"/></svg>`;
     b.append(t);
     b.onclick = () => (page === 'copie' ? faireCopie() : changerSection(page));
     zone.appendChild(b);
