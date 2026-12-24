@@ -148,7 +148,7 @@ function majMarque() { $('.marque').textContent = localStorage.getItem('nomResto
 majMarque();
 
 async function tableauHTML(ex) {
-  let html = `<table><thead><tr>${ex.photo ? '<th>Étiquette</th>' : ''}${ex.colonnes.map(([t]) => `<th>${echap(t)}</th>`).join('')}</tr></thead><tbody>`;
+  let html = `<table${ex.colonnes.length > 11 ? ' class="serre"' : ''}><thead><tr>${ex.photo ? '<th>Étiquette</th>' : ''}${ex.colonnes.map(([t]) => `<th>${echap(t)}</th>`).join('')}</tr></thead><tbody>`;
   for (const l of ex.lignes) {
     const img = ex.photo ? `<td>${l.photo ? `<img src="${await enTexte(l.photo)}" alt="">` : ''}</td>` : '';
     html += `<tr${l.horsNorme ? ' class="hors"' : ''}>${img}${ex.colonnes.map(([, f, estDate]) => `<td>${echap(estDate ? (f(l) ? dateLisible(f(l)) : '') : f(l))}</td>`).join('')}</tr>`;
@@ -164,12 +164,15 @@ $('#exp-rapport').addEventListener('click', async () => {
     const nom = localStorage.getItem('nomResto') || '';
     const p = $('#periode').value;
     const periode = p === 'tout' ? 'Tout le registre' : `Du ${dateLisible(ajouterJours(aujourdhui(), -Number(p)))} au ${dateLisible(aujourdhui())}`;
-    const parties = ['huitres', 'temps', 'chaud', 'refroid', 'nettoyage', 'thermos', 'receptions'].map((k) => [k, EXPORTS[k]()]);
+    let parties, resume, regles;
+    if (estSante()) ({ parties, resume, regles } = partiesSante());   // sante.js
+    else {
+    parties = ['huitres', 'temps', 'chaud', 'refroid', 'nettoyage', 'thermos', 'receptions'].map((k) => [k, EXPORTS[k]()]);
     const compte = (ex) => ex.lignes.length;
     const hors = (ex) => ex.lignes.filter((l) => l.horsNorme).length;
     const [hu, te, ch, re, ne, th, li] = parties.map(([, ex]) => ex);
     const enConservation = hu.lignes.filter((l) => etat(l) === 'garder' || etat(l) === 'cours').length;
-    const resume = [
+    resume = [
       ['Huîtres et mollusques', plur(compte(hu), 'lot reçu', 'lots reçus'), plur(enConservation, 'étiquette en cours ou conservée', 'étiquettes en cours ou conservées')],
       ['Températures des appareils de froid', plur(compte(te), 'relevé'), hors(te) ? `${hors(te)} au-dessus du maximum, mesure prise notée` : compte(te) ? 'Tous conformes' : ''],
       ['Températures au chaud (maintien et cuisson)', plur(compte(ch), 'relevé'), hors(ch) ? `${plur(hors(ch), 'trop basse', 'trop basses')}, mesure prise notée` : compte(ch) ? 'Toutes conformes' : ''],
@@ -178,14 +181,16 @@ $('#exp-rapport').addEventListener('click', async () => {
       ['Vérification des thermomètres', plur(compte(th), 'vérification'), hors(th) ? `${plur(hors(th), 'pas juste', 'pas justes')}, mesure prise notée` : compte(th) ? 'Tous justes' : ''],
       ['Réception de marchandise', plur(compte(li), 'livraison'), hors(li) ? `${hors(li)} avec problème ou trop ${hors(li) > 1 ? 'chaudes' : 'chaude'}` : compte(li) ? 'Toutes conformes' : ''],
     ];
+    regles = `Règles suivies : réfrigération à 4 °C ou moins, congélation à -18 °C ou moins ; maintien au chaud à 60 °C ou plus ; cuisson à la température interne recommandée par Santé Canada ; refroidissement de 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus (MAPAQ) ;
+      étiquettes de mollusques gardées 90 jours après que le dernier contenant est vidé. Les lignes surlignées sont hors norme.`;
+    }
     let html = `<section class="couverture">
-      <p class="rapport-marque">Cuisto, registre de salubrité</p>
-      <h1>${echap(nom || 'Rapport de salubrité')}</h1>
+      <p class="rapport-marque">Cuisto, ${estSante() ? 'registre des appareils et des produits' : 'registre de salubrité'}</p>
+      <h1>${echap(nom || (estSante() ? 'Rapport du registre' : 'Rapport de salubrité'))}</h1>
       <p class="rapport-periode">${echap(periode)}</p>
       <p>Imprimé le ${dateLisible(aujourdhui())}</p>
       <table class="resume"><tbody>${resume.map(([t, n, e]) => `<tr><th>${t}</th><td>${n}</td><td>${e}</td></tr>`).join('')}</tbody></table>
-      <p class="rapport-regles">Règles suivies : réfrigération à 4 °C ou moins, congélation à -18 °C ou moins ; maintien au chaud à 60 °C ou plus ; cuisson à la température interne recommandée par Santé Canada ; refroidissement de 60 °C à 21 °C en moins de 2 h, puis à 4 °C en moins de 4 h de plus (MAPAQ) ;
-      étiquettes de mollusques gardées 90 jours après que le dernier contenant est vidé. Les lignes surlignées sont hors norme.</p>
+      <p class="rapport-regles">${echap(regles)}</p>
     </section>`;
     for (const [, ex] of parties) {
       html += `<section class="saut"><h1>${echap(ex.titre)}</h1><p>${echap(periode)}. ${plur(ex.lignes.length, 'ligne')}. ${echap(ex.note || '')}</p>${await tableauHTML(ex)}</section>`;

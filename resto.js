@@ -56,6 +56,7 @@ async function rafraichirResto() {
 let releves = [];
 const APPAREILS_TYPE = {
   pharmacie: [{ id: 'vaccin-1', nom: 'Frigo à vaccins', type: 'vaccin' }],
+  clinique: [{ id: 'vaccin-1', nom: 'Frigo à vaccins', type: 'vaccin' }],
 };
 const appareils = () => lire('appareils', APPAREILS_TYPE[typeof typeEtab === 'function' ? typeEtab() : 'resto'] || [
   { id: 'frigo-1', nom: 'Réfrigérateur', type: 'frigo' },
@@ -202,7 +203,7 @@ $('#form-appareil').addEventListener('submit', (e) => {
 
 EXPORTS.temps = () => ({
   titre: 'Températures des appareils de froid', fichier: 'temperatures',
-  note: 'Maximum : 4 °C au réfrigérateur, -18 °C au congélateur (MAPAQ).',
+  note: estSante() ? 'Vaccins réfrigérés : entre 2 et 8 °C.' : 'Maximum : 4 °C au réfrigérateur, -18 °C au congélateur (MAPAQ).',
   lignes: dansPeriode(releves, 'date').map((r) => ({ ...r, horsNorme: tropChaud(r.type, r.valeur) })),
   colonnes: [
     ['Date', (r) => r.date, true],
@@ -313,6 +314,9 @@ function debutSemaine() {
 
 async function rafraichirPertes() {
   pertes = (await tousDe('pertes')).sort((a, b) => b.date.localeCompare(a.date) || b.cree - a.cree);
+  if (estSante()) { afficherPertesVaccins(); return; }   // sante.js
+  $('#zone-bilan').hidden = true;
+  $('#pertes-vide').textContent = 'Aucune perte notée. Notez ici chaque produit jeté pour voir ce que ça coûte.';
   const semaine = pertes.filter((p) => p.date >= debutSemaine());
   const mois = pertes.filter((p) => p.date >= aujourdhui().slice(0, 8) + '01');
   const total = (l) => l.reduce((n, p) => n + (Number(p.valeur) || 0), 0);
@@ -363,7 +367,7 @@ function ouvrirPerte(p) {
   $('#pe-supprimer').hidden = !p;
   $('#dlg-perte').showModal();
 }
-$('#btn-perte').addEventListener('click', () => ouvrirPerte());
+$('#btn-perte').addEventListener('click', () => (estSante() ? ouvrirPerteVaccin() : ouvrirPerte()));
 $('#form-perte').addEventListener('submit', async (e) => {
   e.preventDefault();
   const p = {
@@ -388,6 +392,7 @@ $('#pe-supprimer').addEventListener('click', async () => {
 });
 
 EXPORTS.pertes = () => {
+  if (estSante()) return exportPertesVaccins();
   const lignes = dansPeriode(pertes, 'date');
   const somme = lignes.reduce((n, p) => n + (Number(p.valeur) || 0), 0);
   return {
@@ -397,7 +402,7 @@ EXPORTS.pertes = () => {
       ['Produit', (p) => p.produit],
       ['Quantité', (p) => p.quantite],
       ['Raison', (p) => p.raison],
-      ['Valeur ($)', (p) => (p.valeur === '' ? '' : nombre(Number(p.valeur).toFixed(2)))],
+      ['Valeur ($)', (p) => (p.valeur == null || p.valeur === '' ? '' : nombre(Number(p.valeur).toFixed(2)))],
       ['Note', (p) => p.note],
     ],
   };

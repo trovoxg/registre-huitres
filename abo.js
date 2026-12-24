@@ -16,6 +16,8 @@ const OFFRES_ABO = {
     { cle: 'groupe', nom: 'Groupe', prix: '99 $', par: 'par mois et par site', note: 'Plusieurs sites, RPA et CPE' },
   ],
 };
+OFFRES_ABO.clinique = OFFRES_ABO.pharmacie.map((o) => (o.cle === 'vaccins' ? { ...o, nom: 'Clinique', note: 'Une clinique' } : { ...o, note: 'Plusieurs cliniques' }));
+OFFRES_ABO.pharmacie[0].note = 'Une pharmacie';
 const offresAbo = () => OFFRES_ABO[typeof typeEtab === 'function' ? typeEtab() : 'resto'] || OFFRES_ABO.defaut;
 
 /* ---------- Ce que le serveur nous a dit la dernière fois ---------- */

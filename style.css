@@ -238,8 +238,12 @@ input[type="checkbox"]:checked { border-color: var(--varech); background: var(--
 }
 .trois-champs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: end; }
 /* Les sous-onglets changent selon le type d'établissement. */
-body:not([data-etab="pharmacie"]) .si-vaccins { display: none; }
-body[data-etab="pharmacie"] .sans-vaccins { display: none; }
+body:not([data-etab="pharmacie"], [data-etab="clinique"]) .si-vaccins { display: none; }
+body:is([data-etab="pharmacie"], [data-etab="clinique"]) .sans-vaccins { display: none; }
+.carte + .aide { margin-top: 12px; }
+.avis-rouge { margin: 4px 0 14px; padding: 12px 14px; border-radius: var(--r-petit); background: #fbeeec; color: var(--corail); font-weight: 500; }
+.reglage-entretien { margin-top: 6px; }
+.reglage-entretien > * { flex: 1; min-width: 0; min-height: 44px; }
 
 /* ---------- Pertes ---------- */
 .stats { display: flex; flex-wrap: wrap; gap: 14px 32px; margin: 0 0 18px; }
@@ -388,7 +392,7 @@ dialog .danger { width: 100%; margin-top: 8px; }
 .cpt-types { border: 0; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cpt-types legend { font-weight: 500; font-size: .93rem; margin-bottom: 8px; padding: 0; }
 .petit-dlg .cpt-types label { position: relative; margin: 0; }
-.petit-dlg .cpt-types label:first-of-type { grid-column: 1 / -1; }
+.petit-dlg .cpt-types label:is(:first-of-type, :last-of-type) { grid-column: 1 / -1; }
 .petit-dlg .cpt-types input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
 .cpt-types span { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 6px 10px; border: 1px solid var(--bord-champ); border-radius: var(--r-petit); line-height: 1.25; }
 .cpt-types input:checked + span { background: var(--encre); color: #fff; border-color: var(--encre); }
@@ -407,6 +411,8 @@ dialog .danger { width: 100%; margin-top: 8px; }
   #impression table { width: 100%; border-collapse: collapse; }
   #impression th, #impression td { border: 1px solid #999; padding: 4pt; text-align: left; vertical-align: top; }
   #impression th { background: #eee; }
+  #impression table.serre { font-size: 7.5pt; }
+  #impression table.serre th, #impression table.serre td { padding: 3pt; overflow-wrap: anywhere; hyphens: auto; }
   #impression img { width: 70px; height: 70px; object-fit: cover; }
   #impression tr { break-inside: avoid; }
   #impression tr.hors td { background: #fbe3e3; }

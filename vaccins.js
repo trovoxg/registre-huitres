@@ -117,7 +117,7 @@ $('#btn-bris').addEventListener('click', () => ouvrirBris(null, null));
 function majAideTemps() {
   const p = document.querySelector('[data-aide="temps"]');
   if (!p) return;
-  p.textContent = typeEtab() === 'pharmacie'
+  p.textContent = estSante()
     ? "Deux relevés par jour, à l'ouverture et à la fermeture. Notez la température actuelle, la minimale et la maximale, puis remettez le thermomètre à zéro. Les vaccins se conservent entre 2 et 8 °C (PIQ). Gardez les relevés 4 ans."
     : "Deux relevés par jour, à l'ouverture et à la fermeture. Maximum 4 °C au frigo, -18 °C au congélateur.";
 }
@@ -125,9 +125,14 @@ function majAideTemps() {
 /* ================= Liens avec le reste de l'app ================= */
 EXPORTS.bris = () => ({
   titre: 'Bris de la chaîne de froid', fichier: 'bris-chaine-froid',
-  colonnes: ['Date', 'Heure', 'Appareil', 'Courante (°C)', 'Mini (°C)', 'Maxi (°C)', 'Durée', 'Santé publique avisée', 'Décision', 'Mesure prise', 'Note', 'Par'],
-  lignes: brisListe.map((b) => [b.date, b.heure, b.appareilNom, b.courante, b.mini, b.maxi, b.duree,
-    b.dsp ? 'Oui' + (b.dspQuand ? ' (' + b.dspQuand + ')' : '') : 'Non', STATUTS_BRIS[b.statut] || b.statut, b.mesure, b.note, b.par || '']),
+  note: '',
+  lignes: dansPeriode(brisListe, 'date').map((b) => ({ ...b, horsNorme: b.statut === 'attente' })),
+  colonnes: [
+    ['Date', (b) => b.date, true], ['Heure', (b) => b.heure], ['Appareil', (b) => b.appareilNom],
+    ['Courante (°C)', (b) => b.courante], ['Mini (°C)', (b) => b.mini], ['Maxi (°C)', (b) => b.maxi], ['Durée', (b) => b.duree],
+    ['Santé publique avisée', (b) => (b.dsp ? 'Oui' + (b.dspQuand ? ' (' + b.dspQuand + ')' : '') : 'Non')],
+    ['Décision', (b) => STATUTS_BRIS[b.statut] || b.statut], ['Mesure prise', (b) => b.mesure], ['Note', (b) => b.note], ['Par', (b) => b.par || ''],
+  ],
 });
 
 function jourVaccins() {

@@ -31,15 +31,15 @@ function dateLisible(iso) {
 
 /* ---------- Base locale ---------- */
 let db;
-const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas', 'chaud', 'nettoyage', 'thermos', 'plats', 'inspections', 'bris'];
+const STORES = ['lots', 'taches', 'temps', 'receptions', 'pertes', 'articles', 'refroid', 'prepas', 'chaud', 'nettoyage', 'thermos', 'plats', 'inspections', 'bris', 'peremptions', 'sterilisation', 'entretien'];
 function ouvrirBase() {
   return new Promise((ok, ko) => {
-    const r = indexedDB.open('registre-huitres', 8);
+    const r = indexedDB.open('registre-huitres', 9);
     r.onupgradeneeded = () => {
       const base = r.result;
       for (const nom of STORES) if (!base.objectStoreNames.contains(nom)) base.createObjectStore(nom, { keyPath: 'id' });
     };
-    r.onsuccess = () => { db = r.result; ok(); };
+    r.onsuccess = () => { db = r.result; db.onversionchange = () => db.close(); ok(); };
     r.onerror = () => ko(r.error);
   });
 }
@@ -477,7 +477,7 @@ function echap(s) {
 
 /* ---------- Sauvegarde / récupération ---------- */
 const enTexte = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-const REGLAGES = ['typeEtab', 'appareils', 'contacts', 'dureesPrepas', 'nomResto', 'appareilsChauds', 'nettoyages', 'dernierThermo', 'rappelsVus'];
+const REGLAGES = ['typeEtab', 'appareils', 'contacts', 'dureesPrepas', 'nomResto', 'appareilsChauds', 'nettoyages', 'dernierThermo', 'rappelsVus', 'entretiens'];
 
 // Suivi des copies : date de la dernière copie et nombre d'éléments à ce moment-là
 const etatCopie = { total: 0 };
@@ -589,6 +589,7 @@ async function rafraichirTout() {
   if (typeof rafraichirCuisine === 'function') await rafraichirCuisine();   // cuisine.js
   if (typeof rafraichirBris === 'function') await rafraichirBris();         // vaccins.js
   if (typeof rafraichirOptions === 'function') await rafraichirOptions();   // options.js
+  if (typeof rafraichirSante === 'function') await rafraichirSante();       // sante.js
   majAujourdhui();           // resto.js
 }
 
@@ -599,6 +600,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   await rafraichirTout();
   changerSection('aujourdhui');   // on ouvre toujours sur ce qui reste à faire aujourd'hui
   if (typeof appliquerType === 'function') appliquerType();   // cuisine.js
+  // Nouvelles sortes de données dans cette version : on relit tout le registre de l'équipe une fois,
+  // au cas où un collègue en aurait déjà noté pendant que ce téléphone ne les connaissait pas.
+  if (localStorage.getItem('syncSortes') !== STORES.join()) { localStorage.removeItem('syncCurseur'); localStorage.setItem('syncSortes', STORES.join()); }
   if (typeof demarrerSync === 'function') demarrerSync();   // sync.js
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 });
@@ -617,6 +621,9 @@ const SECTIONS = {
   inspection: { vue: '#vue-inspection', onglet: 'aujourdhui', titre: 'Inspection maison' },
   rappels: { vue: '#vue-rappels', onglet: 'plus', titre: "Rappels d'aliments" },
   bris: { vue: '#vue-bris', onglet: 'froid', titre: 'Bris de la chaîne de froid' },
+  peremptions: { vue: '#vue-peremptions', onglet: 'peremptions', titre: 'Péremptions' },
+  sterilisation: { vue: '#vue-sterilisation', onglet: 'sterilisation', titre: 'Stérilisation' },
+  entretien: { vue: '#vue-entretien', onglet: 'aujourdhui', titre: 'Entretien' },
   sites: { vue: '#vue-sites', onglet: 'aujourdhui', titre: 'Mes établissements' },
   commandes: { vue: '#vue-commandes', onglet: 'commandes', titre: 'Commandes' },
   receptions: { vue: '#vue-receptions', onglet: 'plus', titre: 'Livraisons' },
@@ -640,7 +647,7 @@ document.querySelectorAll('.sections button').forEach((b) => b.addEventListener(
   const o = b.dataset.onglet;
   const premiere = Object.keys(SECTIONS).find((k) => SECTIONS[k].onglet === o);
   const memoire = localStorage.getItem('page-' + o);
-  changerSection(SECTIONS[memoire]?.onglet === o ? memoire : premiere);
+  changerSection(SECTIONS[memoire]?.onglet === o && !pageCachee(memoire) ? memoire : premiere);
 }));
 document.querySelectorAll('[data-aller]').forEach((b) => b.addEventListener('click', () => changerSection(b.dataset.aller)));
 // Petit compteur affiché à plusieurs endroits (ex. Frigos dans les deux pages de « Froid »)

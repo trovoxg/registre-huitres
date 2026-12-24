@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -48,6 +48,11 @@
   <symbol id="i-chaud" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></symbol>
   <symbol id="i-copie" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
   <symbol id="i-rappels" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-peremptions" viewBox="0 0 24 24"><path d="M16 2v3"/><path d="M17 15.5v1.7l1 .625"/><path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935"/><path d="M3 9h9.873"/><path d="M8 2v3"/><circle cx="17" cy="17" r="5"/></symbol>
+  <symbol id="i-entretien" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="i-pertes" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-bris" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-sterilisation" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
 </svg>
 
 <nav class="sections" aria-label="Sections">
@@ -56,6 +61,8 @@
   <button data-onglet="froid"><svg aria-hidden="true"><use href="#i-temps"/></svg><span class="nom">Temp.</span> <span id="n-froid" class="badge rouge"></span></button>
   <button data-onglet="prepas"><svg aria-hidden="true"><use href="#i-prepas"/></svg><span class="nom">Prépas</span> <span id="n-prepas" class="badge rouge"></span></button>
   <button data-onglet="commandes"><svg aria-hidden="true"><use href="#i-commandes"/></svg><span class="nom">Commandes</span> <span id="n-commandes" class="badge"></span></button>
+  <button data-onglet="peremptions" hidden><svg aria-hidden="true"><use href="#i-peremptions"/></svg><span class="nom">Péremptions</span> <span id="n-peremptions" class="badge rouge"></span></button>
+  <button data-onglet="sterilisation" hidden><svg aria-hidden="true"><use href="#i-sterilisation"/></svg><span class="nom">Stérilisation</span> <span id="n-sterilisation" class="badge rouge"></span></button>
   <button data-onglet="plus"><svg aria-hidden="true"><use href="#i-livraisons"/></svg><span class="nom">Livraisons</span></button>
 </nav>
 
@@ -76,7 +83,7 @@
 </main>
 
 <main id="vue-aujourdhui" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button><button data-aller="entretien" class="si-vaccins">Entretien <span class="compte" data-compte="entretien"></span></button></nav>
   <div id="a-faire" class="cartes-jour"></div>
   <h2 class="titre-groupe">Tâches <span id="n-taches" class="compte"></span></h2>
   <form id="form-tache" class="ajout-tache">
@@ -142,7 +149,7 @@
 </main>
 
 <main id="vue-nettoyage" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button><button data-aller="entretien" class="si-vaccins">Entretien <span class="compte" data-compte="entretien"></span></button></nav>
   <p class="aide">Le jour et l'heure sont notés quand vous cochez.</p>
   <div id="groupes-nettoyage"></div>
   <p id="nettoyage-vide" class="vide" hidden>La liste est vide. Ajoutez ce qu'il faut nettoyer et à quelle fréquence.</p>
@@ -152,16 +159,20 @@
 </main>
 
 <main id="vue-receptions" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels" class="sans-vaccins">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
   <button id="btn-reception" class="primaire large">Nouvelle livraison</button>
   <ul id="liste-receptions" class="liste-simple"></ul>
   <p id="receptions-vide" class="vide" hidden>Aucune livraison notée.</p>
 </main>
 
 <main id="vue-pertes" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels" class="sans-vaccins">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
   <button id="btn-perte" class="primaire large">Noter une perte</button>
   <div id="stats-pertes" class="stats"></div>
+  <div id="zone-bilan" class="carte" hidden>
+    <p class="statut">Des pertes ne sont pas encore déclarées à votre région.</p>
+    <div class="boutons col"><button id="btn-bilan" type="button">Imprimer le bilan des pertes</button><button id="btn-declarees" type="button" class="ghost">Marquer comme déclarées</button></div>
+  </div>
   <ul id="liste-pertes" class="liste-simple"></ul>
   <p id="pertes-vide" class="vide" hidden>Aucune perte notée. Notez ici chaque produit jeté pour voir ce que ça coûte.</p>
 </main>
@@ -214,7 +225,7 @@
 </main>
 
 <main id="vue-rappels" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="receptions">Livraisons</button><button data-aller="pertes">Pertes</button><button data-aller="rappels" class="sans-vaccins">Rappels <span class="compte" data-compte="rappels"></span></button></nav>
   <p class="aide">Rappels de l'Agence canadienne d'inspection des aliments (ACIA) des 60 derniers jours, comparés à vos produits, vos plats et vos fournisseurs.</p>
   <div id="rappels-touches" class="cartes"></div>
   <h2 class="titre-groupe">Tous les rappels récents</h2>
@@ -237,7 +248,7 @@
 </main>
 
 <main id="vue-inspection" hidden>
-  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button></nav>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button><button data-aller="entretien" class="si-vaccins">Entretien <span class="compte" data-compte="entretien"></span></button></nav>
   <p class="aide">Une fois par mois, faites le tour de la cuisine comme le ferait un inspecteur et notez les corrections à faire.</p>
   <div id="insp-etat" class="carte"><p id="insp-statut" class="statut"></p><button id="insp-commencer" class="primaire">Commencer l'inspection du mois</button></div>
   <div id="insp-form" hidden></div>
@@ -246,7 +257,39 @@
   <ul id="insp-historique" class="liste-simple"></ul>
 </main>
 
+<main id="vue-peremptions" hidden>
+  <button id="btn-produit" class="primaire large">Ajouter un produit</button>
+  <p class="aide">Vaccins, trousse d'urgence, défibrillateur, médicaments. Cuisto vous avertit 30 jours avant la date.</p>
+  <div id="peremptions-groupes"></div>
+  <p id="peremptions-vide" class="vide" hidden>Aucun produit pour le moment. Commencez par la trousse d'urgence.</p>
+  <h2 class="titre-groupe" id="titre-retires">Retirés</h2>
+  <ul id="liste-retires" class="liste-simple"></ul>
+</main>
+
+<main id="vue-sterilisation" hidden>
+  <button id="btn-charge" class="primaire large">Nouvelle charge</button>
+  <div class="carte"><p id="steri-statut" class="statut"></p></div>
+  <p class="aide">Une fiche par charge, et un test biologique chaque jour où le stérilisateur sert. Gardez ces données 10 ans. N'écrivez aucun nom de patient ici.</p>
+  <ul id="liste-charges" class="liste-simple"></ul>
+  <p id="charges-vide" class="vide" hidden>Aucune charge notée.</p>
+</main>
+
+<main id="vue-entretien" hidden>
+  <nav class="onglets sous-onglets"><button data-aller="aujourdhui">À faire</button><button data-aller="nettoyage">Nettoyage <span class="compte" data-compte="nettoyage"></span></button><button data-aller="inspection" class="sans-vaccins">Inspection <span class="compte" data-compte="inspection"></span></button><button data-aller="entretien" class="si-vaccins">Entretien <span class="compte" data-compte="entretien"></span></button></nav>
+  <p class="aide">Les fréquences sont un point de départ. Ajustez-les selon vos normes et votre protocole.</p>
+  <div id="groupes-entretien"></div>
+  <p id="entretien-vide" class="vide" hidden>La liste est vide.</p>
+  <button id="gerer-entretien" class="ghost centre">Modifier la liste</button>
+  <button id="ajouter-labo" class="centre" hidden>Vous faites des préparations ? Ajouter la liste du labo</button>
+  <h2 class="titre-groupe">Dernières vérifications</h2>
+  <ul id="historique-entretien" class="liste-simple"></ul>
+</main>
+
 <datalist id="liste-tous-fournisseurs"></datalist>
+<datalist id="liste-produits-sante"></datalist>
+<datalist id="liste-vaccins"></datalist>
+<datalist id="liste-sterilisateurs"></datalist>
+<datalist id="liste-cycles"></datalist>
 
 
 <!-- Refroidissement -->
@@ -619,7 +662,8 @@
       <option value="rpa">Résidence pour aînés (RPA)</option>
       <option value="cpe">CPE ou garderie</option>
       <option value="traiteur">Traiteur ou cuisine centrale</option>
-      <option value="pharmacie">Pharmacie ou clinique (vaccins)</option>
+      <option value="pharmacie">Pharmacie</option>
+      <option value="clinique">Clinique (médicale, dentaire, podiatrique)</option>
     </select>
   </label>
   <div class="boutons col"><button id="ouvrir-sites">Voir mes établissements</button></div>
@@ -703,6 +747,210 @@
   </form>
 </dialog>
 
+<!-- Pharmacies et cliniques (sante.js) -->
+<dialog id="dlg-produit" class="petit-dlg">
+  <form id="form-produit" method="dialog">
+    <h2 id="produit-titre">Ajouter un produit</h2>
+    <label>Produit
+      <input id="pd-nom" required maxlength="80" list="liste-produits-sante" autocomplete="off" placeholder="ex. Épinéphrine">
+    </label>
+    <label>Sorte
+      <select id="pd-genre"><option value="vaccin">Vaccin</option><option value="trousse">Trousse d'urgence</option><option value="dea">Défibrillateur</option><option value="medicament">Médicament</option><option value="materiel">Matériel</option><option value="autre">Autre</option></select>
+    </label>
+    <label>Date de péremption
+      <input id="pd-date" type="date" required>
+    </label>
+    <p class="aide petit-texte">Seulement le mois sur l'emballage ? Mettez le dernier jour de ce mois.</p>
+    <div class="rangee">
+      <label>Numéro de lot
+        <input id="pd-lot" maxlength="40" autocomplete="off" autocapitalize="characters">
+      </label>
+      <label>Quantité
+        <input id="pd-quantite" maxlength="40" autocomplete="off" placeholder="ex. 2 fioles">
+      </label>
+    </div>
+    <button type="button" id="pd-supprimer" class="danger" hidden>Supprimer ce produit</button>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <button type="submit" class="primaire">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-retrait" class="petit-dlg">
+  <h2>Retirer ce produit</h2>
+  <p class="aide" id="retrait-quoi"></p>
+  <div class="boutons col">
+    <button id="retrait-remplacer" class="primaire">Le remplacer par un nouveau</button>
+    <button id="retrait-seul">Le retirer seulement</button>
+    <button id="retrait-perte">Le retirer et noter la perte</button>
+    <button class="ghost" data-fermer>Annuler</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-charge" class="plein">
+  <form id="form-charge" method="dialog">
+    <header class="dlg-tete">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <h2 id="charge-titre">Nouvelle charge</h2>
+      <button type="submit" class="primaire petit">Enregistrer</button>
+    </header>
+    <div class="dlg-corps">
+      <div class="rangee">
+        <label>Date *
+          <input id="sc-date" type="date" required>
+        </label>
+        <label>Charge du jour *
+          <input id="sc-numero" required maxlength="12" inputmode="numeric" autocomplete="off">
+        </label>
+      </div>
+      <label>Stérilisateur *
+        <input id="sc-appareil" required maxlength="60" list="liste-sterilisateurs" autocomplete="off" placeholder="ex. Stérilisateur 1">
+      </label>
+      <label>Contenu de la charge *
+        <textarea id="sc-contenu" rows="3" required placeholder="ex. 4 trousses de suture, 6 pinces"></textarea>
+      </label>
+      <label>Cycle programmé
+        <input id="sc-cycle" maxlength="60" list="liste-cycles" autocomplete="off" placeholder="ex. Emballé, 132 °C">
+      </label>
+      <div class="rangee">
+        <label>Début
+          <input id="sc-debut" type="time">
+        </label>
+        <label>Fin
+          <input id="sc-fin" type="time">
+        </label>
+      </div>
+      <div class="trois-champs">
+        <label>Temp. (°C)
+          <input id="sc-temperature" type="number" step="0.1" inputmode="decimal">
+        </label>
+        <label>Pression
+          <input id="sc-pression" maxlength="20" autocomplete="off" placeholder="kPa ou psi">
+        </label>
+        <label>Durée (min)
+          <input id="sc-duree" type="number" step="0.1" min="0" inputmode="decimal">
+        </label>
+      </div>
+      <fieldset class="choix">
+        <legend>Température, pression et durée atteintes *</legend>
+        <label><input type="radio" name="sc-physique" value="oui" required> Conforme</label>
+        <label><input type="radio" name="sc-physique" value="non"> Non conforme</label>
+      </fieldset>
+      <fieldset class="choix">
+        <legend>Indicateurs chimiques (intérieur et extérieur) *</legend>
+        <label><input type="radio" name="sc-chimique" value="oui" required> Conforme</label>
+        <label><input type="radio" name="sc-chimique" value="non"> Non conforme</label>
+      </fieldset>
+      <fieldset class="choix">
+        <legend>Emballages secs et intacts *</legend>
+        <label><input type="radio" name="sc-emballage" value="oui" required> Conforme</label>
+        <label><input type="radio" name="sc-emballage" value="non"> Non conforme</label>
+      </fieldset>
+      <label>Test biologique
+        <select id="sc-bio"><option value="aucun">Pas dans cette charge</option><option value="attente">Fait, résultat en attente</option><option value="negatif">Conforme (aucune croissance)</option><option value="positif">Échec (croissance)</option></select>
+      </label>
+      <label>Test Bowie-Dick (stérilisateur à vide)
+        <select id="sc-bowie" required><option value="" disabled>Choisir</option><option value="sans">Sans objet</option><option value="ok">Réussi</option><option value="echec">Échec</option></select>
+      </label>
+      <label>Code d'erreur ou alarme
+        <input id="sc-erreur" maxlength="60" autocomplete="off">
+      </label>
+      <label>Péremption des emballages
+        <input id="sc-peremption" type="date">
+      </label>
+      <label>Vérifié par (initiales ou prénom) *
+        <input id="sc-verifie" required maxlength="40" autocomplete="off">
+      </label>
+      <div id="sc-echec" hidden>
+        <p class="avis-rouge" role="alert">Retenez cette charge. N'utilisez pas ces instruments avant que la personne responsable ait trouvé la cause.</p>
+        <label>Mesure prise *
+          <textarea id="sc-mesure" rows="2" placeholder="ex. charge retenue, instruments à retraiter, réparateur appelé"></textarea>
+        </label>
+      </div>
+      <button type="button" id="sc-supprimer" class="danger" hidden>Supprimer cette charge</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-entretien" class="petit-dlg">
+  <form id="form-entretien" method="dialog">
+    <h2>Noter la vérification</h2>
+    <p class="aide" id="ef-quoi"></p>
+    <fieldset class="choix">
+      <legend>Résultat</legend>
+      <label><input type="radio" name="ef-resultat" value="ok" checked> Conforme</label>
+      <label><input type="radio" name="ef-resultat" value="non"> À corriger</label>
+    </fieldset>
+    <label>Relevé ou note
+      <textarea id="ef-note" rows="2" placeholder="ex. 21 °C, 45 % d'humidité"></textarea>
+    </label>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <button type="submit" class="primaire">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-entretiens" class="petit-dlg">
+  <h2>Liste d'entretien</h2>
+  <ul id="liste-entretiens" class="liste-simple"></ul>
+  <form id="form-entretiens">
+    <label>Quoi vérifier
+      <input id="en-nom" required maxlength="100" autocomplete="off" placeholder="ex. Douche oculaire">
+    </label>
+    <label>À quelle fréquence
+      <select id="en-freq"><option value="jour">Chaque jour</option><option value="semaine">Chaque semaine</option><option value="mois" selected>Chaque mois</option><option value="trimestre">Tous les trois mois</option><option value="an">Chaque année</option></select>
+    </label>
+    <div class="boutons">
+      <button type="button" class="ghost" data-fermer>Fermer</button>
+      <button type="submit" class="primaire">Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-perte-vaccin" class="plein">
+  <form id="form-perte-vaccin" method="dialog">
+    <header class="dlg-tete">
+      <button type="button" class="ghost" data-fermer>Annuler</button>
+      <h2 id="perte-vaccin-titre">Perte</h2>
+      <button type="submit" class="primaire petit">Enregistrer</button>
+    </header>
+    <div class="dlg-corps">
+      <label>Vaccin *
+        <input id="pv-produit" required maxlength="80" list="liste-vaccins" autocomplete="off">
+      </label>
+      <div class="rangee">
+        <label>Doses perdues *
+          <input id="pv-doses" type="number" min="1" step="1" inputmode="numeric" required>
+        </label>
+        <label>Format
+          <select id="pv-format"><option>Seringue</option><option>Fiole</option><option>Vaporisateur</option><option>Autre</option></select>
+        </label>
+      </div>
+      <div class="rangee">
+        <label>Numéro de lot *
+          <input id="pv-lot" required maxlength="40" autocomplete="off" autocapitalize="characters">
+        </label>
+        <label>Péremption *
+          <input id="pv-peremption" type="date" required>
+        </label>
+      </div>
+      <label>Cause
+        <select id="pv-raison"><option>Périmé</option><option>Bris de la chaîne de froid</option><option>Cassé</option><option>Contaminé</option><option>Autre</option></select>
+      </label>
+      <p class="avis-rouge" id="pv-avis" hidden>Bris de froid : attendez la réponse de la santé publique avant de détruire les produits.</p>
+      <label>Date de la perte *
+        <input id="pv-date" type="date" required>
+      </label>
+      <label>Note
+        <textarea id="pv-note" rows="2"></textarea>
+      </label>
+      <button type="button" id="pv-supprimer" class="danger" hidden>Supprimer cette perte</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlg-plat" class="petit-dlg">
   <h2 id="plat-titre">Nouveau plat</h2>
   <form id="form-plat">
@@ -776,7 +1024,8 @@
       <legend>Quel est votre établissement ?</legend>
       <label><input type="radio" name="cpt-type" value="resto" required><span>Restaurant ou bar</span></label>
       <label><input type="radio" name="cpt-type" value="traiteur" required><span>Traiteur</span></label>
-      <label><input type="radio" name="cpt-type" value="pharmacie" required><span>Pharmacie ou clinique</span></label>
+      <label><input type="radio" name="cpt-type" value="pharmacie" required><span>Pharmacie</span></label>
+      <label><input type="radio" name="cpt-type" value="clinique" required><span>Clinique</span></label>
       <label><input type="radio" name="cpt-type" value="rpa" required><span>Résidence pour aînés</span></label>
       <label><input type="radio" name="cpt-type" value="cpe" required><span>CPE ou garderie</span></label>
     </fieldset>
@@ -840,14 +1089,15 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=37"></script>
-<script src="resto.js?v=37"></script>
-<script src="cuisine.js?v=37"></script>
-<script src="extras.js?v=37"></script>
-<script src="vaccins.js?v=37"></script>
-<script src="options.js?v=37"></script>
-<script src="sync.js?v=37"></script>
-<script src="abo.js?v=37"></script>
-<script src="compte.js?v=37"></script>
+<script src="app.js?v=38"></script>
+<script src="resto.js?v=38"></script>
+<script src="cuisine.js?v=38"></script>
+<script src="extras.js?v=38"></script>
+<script src="vaccins.js?v=38"></script>
+<script src="options.js?v=38"></script>
+<script src="sante.js?v=38"></script>
+<script src="sync.js?v=38"></script>
+<script src="abo.js?v=38"></script>
+<script src="compte.js?v=38"></script>
 </body>
 </html>

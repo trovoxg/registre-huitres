@@ -187,6 +187,12 @@ const NETTOYAGES_TYPE = {
     ['mois', 'Frigo à vaccins nettoyé'],
     ['mois', 'Blocs réfrigérants et glacières de transport vérifiés'],
   ],
+  clinique: [
+    ['jour', 'Salles de soins : surfaces et tables désinfectées'],
+    ['jour', 'Lavabos à mains : savon et papier remplis'],
+    ['jour', 'Zone de retraitement des instruments nettoyée'],
+    ['mois', 'Frigo à vaccins nettoyé'],
+  ],
   rpa: [
     ['jour', 'Chariots et plateaux de service lavés et désinfectés'],
     ['jour', 'Tables de la salle à manger désinfectées après chaque repas'],
@@ -206,6 +212,7 @@ const NETTOYAGES_TYPE = {
 };
 const CHAUDS_TYPE = {
   pharmacie: [],
+  clinique: [],
   rpa: ['Table chaude', 'Chariot de service chaud'],
   cpe: ['Plats chauds au service'],
   traiteur: ['Réchauds (chafing dish)', 'Boîtes isothermes de livraison'],
@@ -213,7 +220,7 @@ const CHAUDS_TYPE = {
 // Le type d'etablissement peut etre fige par la porte d'entree (/vaccins/, /resto/).
 // Verrouille, il gagne sur le reglage et sur ce que le serveur renvoie : la pharmacie
 // qui ouvre son adresse ne doit jamais retomber dans le registre de cuisine.
-const TYPES_ETAB = ['resto', 'rpa', 'cpe', 'traiteur', 'pharmacie'];
+const TYPES_ETAB = ['resto', 'rpa', 'cpe', 'traiteur', 'pharmacie', 'clinique'];
 const etabVerrouille = () => {
   // Dans un établissement, c'est son type qui compte, pas la page visitée un jour sur ce téléphone.
   if (typeof equipe === 'function' && equipe()) return '';
@@ -232,7 +239,8 @@ function deverrouillerEtab() { localStorage.removeItem('etabVerrouille'); }
   if (q && !localStorage.getItem('equipe')) verrouillerEtab(q);
 })();
 const typeEtab = () => etabVerrouille() || localStorage.getItem('typeEtab') || 'resto';
-const SANS_LISTE_CUISINE = ['pharmacie'];   // ces établissements n'ont pas de tâches de cuisine
+const estSante = () => ['pharmacie', 'clinique'].includes(typeEtab());
+const SANS_LISTE_CUISINE = ['pharmacie', 'clinique'];   // ces établissements n'ont pas de tâches de cuisine
 const nettoyagesDepart = () => [
   ...(SANS_LISTE_CUISINE.includes(typeEtab()) ? [] : NETTOYAGES_DEPART),
   ...(NETTOYAGES_TYPE[typeEtab()] || []).map(([freq, nom], i) => ({ id: `${typeEtab()}${i}`, freq, nom }))];
@@ -429,7 +437,7 @@ function jourCuisine() {
     items.push(['', 'Nettoyage', `À faire : ${morceaux.join(', ')}`, 'nettoyage']);
   }
   if (!thermoCeMois().length) items.push(['', 'Thermomètre', 'Vérification du mois à faire (eau glacée)', 'temps']);
-  if (typeof jourOptions === 'function') items.push(...jourOptions(), ...(typeof jourVaccins === 'function' ? jourVaccins() : []));   // options.js
+  if (typeof jourOptions === 'function') items.push(...jourOptions(), ...(typeof jourVaccins === 'function' ? jourVaccins() : []), ...(typeof jourSante === 'function' ? jourSante() : []));   // options.js
   const quotidiens = nettoyages().filter((t) => t.freq === 'jour');
   return { items, total: quotidiens.length + appareilsChauds().length, faits: quotidiens.filter((t) => faitPour(t).length).length + appareilsChauds().length - manquants };
 }
@@ -439,16 +447,16 @@ async function rafraichirCuisine() { await Promise.all([rafraichirChaud(), rafra
 /* ---------- Type d'établissement ---------- */
 // RPA et CPE : pas d'huîtres, l'onglet disparaît (il revient si on change de type).
 // Cartes d'Aujourd'hui à ne pas montrer selon le type d'établissement.
-const PAGES_CACHEES = {
-  pharmacie: ['chaud', 'refroid', 'prepas', 'plats', 'huitres', 'commandes', 'rappels', 'inspection'],
-};
-const pageCachee = (page) => (PAGES_CACHEES[typeEtab()] || []).includes(page);
+const PAGES_SANS_SANTE = ['chaud', 'refroid', 'prepas', 'plats', 'huitres', 'commandes', 'rappels', 'inspection'];
+const pageCachee = (page) => estSante() && PAGES_SANS_SANTE.includes(page);
 
 // Onglets du bas cachés selon le type d'établissement.
+const ONGLETS_SANTE = ['peremptions', 'sterilisation'];
 const ONGLETS_CACHES = {
-  rpa: ['huitres'],
-  cpe: ['huitres'],
-  pharmacie: ['huitres', 'prepas', 'commandes'],
+  rpa: ['huitres', ...ONGLETS_SANTE],
+  cpe: ['huitres', ...ONGLETS_SANTE],
+  pharmacie: ['huitres', 'prepas', 'commandes', 'sterilisation'],
+  clinique: ['huitres', 'prepas', 'commandes'],
 };
 // Ce que devient l'app selon la porte : son nom, son titre, son raccourci.
 const MARQUE_TYPE = {
@@ -467,10 +475,11 @@ function appliquerType() {
   if (titreIos) titreIos.content = m ? m.titre : 'Cuisto';
   const lienManifeste = document.querySelector('link[rel="manifest"]');
   if (lienManifeste) lienManifeste.setAttribute('href', m ? m.manifeste : 'manifest.webmanifest');
-  const caches = ONGLETS_CACHES[t] || [];
-  for (const b of document.querySelectorAll('.sections [data-onglet]')) b.hidden = caches.includes(b.dataset.onglet);
-  $('.sections').style.setProperty('--n', 6 - caches.length);
-  if (caches.includes(SECTIONS[sectionActive]?.onglet)) changerSection('aujourdhui');
+  const caches = ONGLETS_CACHES[t] || ONGLETS_SANTE;
+  const onglets = [...document.querySelectorAll('.sections [data-onglet]')];
+  for (const b of onglets) b.hidden = caches.includes(b.dataset.onglet);
+  $('.sections').style.setProperty('--n', onglets.length - caches.length);
+  if (caches.includes(SECTIONS[sectionActive]?.onglet) || pageCachee(sectionActive) || (sectionActive === 'entretien' && !estSante())) changerSection('aujourdhui');
   else changerSection(sectionActive);
 }
 $('#type-etab').addEventListener('change', async (e) => {
