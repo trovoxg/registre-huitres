@@ -241,6 +241,7 @@ input[type="checkbox"]:checked { border-color: var(--varech); background: var(--
 body:not([data-etab="pharmacie"], [data-etab="clinique"]) .si-vaccins { display: none; }
 body:is([data-etab="pharmacie"], [data-etab="clinique"]) .sans-vaccins { display: none; }
 .carte + .aide { margin-top: 12px; }
+#zone-bilan { margin-bottom: 12px; }
 .avis-rouge { margin: 4px 0 14px; padding: 12px 14px; border-radius: var(--r-petit); background: #fbeeec; color: var(--corail); font-weight: 500; }
 .reglage-entretien { margin-top: 6px; }
 .reglage-entretien > * { flex: 1; min-width: 0; min-height: 44px; }
