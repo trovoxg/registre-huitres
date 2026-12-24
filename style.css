@@ -323,11 +323,10 @@ dialog .danger { width: 100%; margin-top: 8px; }
 }
 .sections button[hidden] { display: none; }
 @media (max-width: 350px) { .sections button { font-size: .62rem; } }
-.sections svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sections svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .sections button.actif { color: var(--encre); font-weight: 700; }
-.sections button.actif svg { stroke-width: 2; }
 /* Un point suffit : le nombre est écrit dans la page. Il reste lu par les lecteurs d'écran. */
-.badge { position: absolute; top: 5px; left: calc(50% + 11px); width: 8px; height: 8px; border-radius: 50%; overflow: hidden; font-size: 0; background: var(--doux); box-shadow: 0 0 0 2px var(--nacre); }
+.badge { position: absolute; top: 4px; left: calc(50% + 15px); width: 7px; height: 7px; border-radius: 50%; overflow: hidden; font-size: 0; background: var(--doux); }
 .badge.rouge { background: var(--corail); }
 .badge:empty { display: none; }
 
