@@ -23,7 +23,7 @@ async function rafraichirPlats() {
     infos.appendChild(element('div', 'titre', p.nom));
     const ligne = element('div', 'allergenes-ligne');
     if (p.allergenes.length) for (const a of p.allergenes) ligne.appendChild(element('span', 'tag', NOM_ALLERGENE[a] || a));
-    else ligne.appendChild(element('span', 'meta', 'Aucun des 12 allergènes'));
+    else ligne.appendChild(element('span', 'meta', 'Aucun allergène indiqué'));
     infos.appendChild(ligne);
     if (p.note) infos.appendChild(element('div', 'meta', p.note));
     infos.style.cursor = 'pointer';
@@ -64,6 +64,7 @@ $('#form-plat').addEventListener('submit', async (e) => {
   const nom = $('#pl-nom').value.trim();
   if (!nom) return;
   const allergenes = [...$('#pl-allergenes').querySelectorAll('button.actif')].map((b) => b.dataset.code);
+  if (!allergenes.length && !confirm(`Aucun allergène coché pour « ${nom} ». Avez-vous vérifié tous les ingrédients ?`)) return;
   const p = { ...(platEdite || { id: nouvelId(), cree: Date.now() }), nom, allergenes, note: $('#pl-note').value.trim(), modifie: Date.now() };
   await sauver('plats', p);
   $('#dlg-plat').close();
