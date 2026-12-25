@@ -333,6 +333,7 @@ function majCapteur() {
   $('#cap-titre').textContent = ap ? `Capteur : ${ap.nom}` : 'Capteur';
   $('#cap-sans-equipe').hidden = !!info;
   $('#cap-avec').hidden = !info;
+  $('#cap-vaccin').hidden = !(ap && estVaccin(ap.type));
   $('#cap-creer').hidden = !!cap;
   $('#cap-adresse').hidden = !cap;
   $('#cap-url').value = cap ? cap.url : '';

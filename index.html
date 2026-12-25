@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
@@ -995,6 +995,7 @@
 <dialog id="dlg-capteur" class="petit-dlg">
   <h2 id="cap-titre">Capteur</h2>
   <p class="aide">Un capteur sans fil dans l'appareil note la température tout seul : une ligne au registre toutes les 4 heures, et tout de suite si c'est hors de la plage deux mesures de suite.</p>
+  <p class="aide" id="cap-vaccin" hidden>Le capteur est une alarme de plus. Il ne remplace pas votre thermomètre étalonné ni les deux relevés à la main par jour.</p>
   <p class="aide" id="cap-sans-equipe">Pour brancher un capteur, créez d'abord un compte : bouton Menu, puis Équipe.</p>
   <div id="cap-avec">
     <p class="aide" id="cap-etat"></p>
@@ -1007,7 +1008,8 @@
         <button id="cap-copier" class="primaire">Copier l'adresse</button>
         <button id="cap-retirer">Retirer le capteur</button>
       </div>
-      <p class="aide petit-texte">Le capteur envoie la température en °C (champ c, temp ou temperature) ou en °F (champ f ou TempF). Gardez cette adresse pour vous : elle permet d'écrire dans votre registre.</p>
+      <p class="aide petit-texte"><b>Avec un UbiBot :</b> branchez la sonde et mettez-la dans l'appareil. Sur console.ubibot.com, ouvrez Data Factory, puis Data Forwarding, et ajoutez cette adresse. Cuisto lit seulement la sonde, pas la température de la pièce.</p>
+      <p class="aide petit-texte"><b>Autre capteur :</b> il envoie la température en °C (champ c, temp ou temperature) ou en °F (champ f ou TempF). Gardez cette adresse pour vous : elle permet d'écrire dans votre registre.</p>
     </div>
   </div>
   <div class="boutons"><button class="ghost" data-fermer>Fermer</button></div>
@@ -1112,15 +1114,15 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=41"></script>
-<script src="resto.js?v=41"></script>
-<script src="cuisine.js?v=41"></script>
-<script src="extras.js?v=41"></script>
-<script src="vaccins.js?v=41"></script>
-<script src="options.js?v=41"></script>
-<script src="sante.js?v=41"></script>
-<script src="sync.js?v=41"></script>
-<script src="abo.js?v=41"></script>
-<script src="compte.js?v=41"></script>
+<script src="app.js?v=42"></script>
+<script src="resto.js?v=42"></script>
+<script src="cuisine.js?v=42"></script>
+<script src="extras.js?v=42"></script>
+<script src="vaccins.js?v=42"></script>
+<script src="options.js?v=42"></script>
+<script src="sante.js?v=42"></script>
+<script src="sync.js?v=42"></script>
+<script src="abo.js?v=42"></script>
+<script src="compte.js?v=42"></script>
 </body>
 </html>

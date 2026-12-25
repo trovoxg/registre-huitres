@@ -66,6 +66,10 @@ const appareils = () => lire('appareils', APPAREILS_TYPE[typeof typeEtab === 'fu
   { id: 'congel-1', nom: 'Congélateur', type: 'congel' },
 ]);
 
+// Les relevés du jour qui comptent. Pour les vaccins, le capteur ne remplace pas les deux relevés à la main.
+const compteDuJour = (ap, r) => !(r.auto && estVaccin(ap.type));
+const relevesFaits = (ap, jour) => releves.filter((r) => r.appareilId === ap.id && r.date === jour && compteDuJour(ap, r)).length;
+
 async function rafraichirTemps() {
   releves = (await tousDe('temps')).sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure));
   const fichesBris = await tousDe('bris');
@@ -75,7 +79,8 @@ async function rafraichirTemps() {
   let manquants = 0;
   for (const ap of appareils()) {
     const duJour = releves.filter((r) => r.appareilId === ap.id && r.date === auj).reverse();
-    if (duJour.length < 2) manquants++;
+    const faits = relevesFaits(ap, auj);
+    if (faits < 2) manquants++;
     const carte = element('div', 'carte');
     const tete = element('div', 'carte-tete');
     tete.append(element('b', '', ap.nom), element('span', 'sous', `${ap.nom === NOM_TYPE[ap.type] ? '' : NOM_TYPE[ap.type] + ', '}${texteePlage(ap.type, ap.plage)}`));
@@ -84,9 +89,9 @@ async function rafraichirTemps() {
       statut.classList.add('attente');
       statut.textContent = "Pas encore noté aujourd'hui";
     } else {
-      statut.textContent = "Aujourd'hui : " + duJour.map((r) => `${nombre(r.valeur)} °C (${heureLisible(r.heure)})`).join(', ');
+      statut.textContent = "Aujourd'hui : " + duJour.map((r) => `${nombre(r.valeur)} °C (${heureLisible(r.heure)}${r.auto ? ', capteur' : ''})`).join(', ');
       if (duJour.some((r) => releveHorsPlage(r))) statut.classList.add('rouge');
-      if (duJour.length < 2) statut.textContent += ', encore un relevé à faire';
+      if (faits < 2) statut.textContent += faits ? ', encore un relevé à faire' : ', deux relevés à faire à la main';
     }
     const cap = typeof capteurs === 'object' && capteurs[ap.id];   // sync.js
     let ligneCapteur = '';
@@ -889,7 +894,7 @@ function majAujourdhui() {
   const items = [];   // [niveau, titre, texte, page]
 
   let relevesManquants = 0;
-  for (const ap of appareils()) relevesManquants += Math.max(0, 2 - releves.filter((r) => r.appareilId === ap.id && r.date === auj).length);
+  for (const ap of appareils()) relevesManquants += Math.max(0, 2 - relevesFaits(ap, auj));
   if (relevesManquants) items.push(['orange', 'Températures', `${plur(relevesManquants, 'relevé')} à faire aujourd'hui`, 'temps']);
 
   let refroidsEnRetard = 0;
@@ -934,7 +939,7 @@ function majAujourdhui() {
   // Avancement : relevés de température (2 par appareil) + tâches « chaque jour »
   const quotidiennes = taches.filter((t) => t.quotidienne);
   const total = appareils().length * 2 + quotidiennes.length + cuisine.total;
-  const faits = appareils().reduce((n, ap) => n + Math.min(2, releves.filter((r) => r.appareilId === ap.id && r.date === auj).length), 0)
+  const faits = appareils().reduce((n, ap) => n + Math.min(2, relevesFaits(ap, auj)), 0)
     + quotidiennes.filter(estFaite).length + cuisine.faits;
   const anneau = $('#anneau');
   anneau.hidden = sectionActive !== 'aujourdhui' || !total;
