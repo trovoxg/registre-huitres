@@ -65,6 +65,7 @@ const appareils = () => lire('appareils', APPAREILS_TYPE[typeof typeEtab === 'fu
 
 async function rafraichirTemps() {
   releves = (await tousDe('temps')).sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure));
+  const fichesBris = await tousDe('bris');
   const auj = aujourdhui();
   const zone = $('#appareils');
   zone.innerHTML = '';
@@ -146,7 +147,13 @@ async function rafraichirTemps() {
     if (souciLigne) {
       infos.appendChild(element('span', 'tag rouge', estVaccin(r.type) ? 'Bris de la chaîne de froid' : (souciLigne === 'froid' ? 'Trop froid' : 'Trop chaud')));
       if (r.mesure) infos.appendChild(element('div', 'meta', 'Mesure prise : ' + r.mesure));
-      else if (estVaccin(r.type)) { /* la fiche de bris s'en occupe */ }
+      else if (estVaccin(r.type)) {
+        // Un relevé de capteur n'ouvre pas la fiche tout seul : on l'ouvre d'ici
+        const fiche = fichesBris.find((b) => b.appareilId === r.appareilId && b.date === r.date && b.heure === r.heure);
+        const b = element('button', 'lien', fiche ? 'Voir la fiche de bris' : 'Ouvrir la fiche de bris');
+        b.onclick = () => ouvrirBris(r, fiche);
+        infos.appendChild(b);
+      }
       else {
         const b = element('button', 'lien', 'Ajouter la mesure prise');
         b.onclick = async () => {
@@ -174,7 +181,7 @@ function afficherAppareils() {
   for (const ap of appareils()) {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
-    infos.append(element('div', 'titre', ap.nom), element('div', 'meta', `${NOM_TYPE[ap.type]}, max ${SEUILS[ap.type]} °C`));
+    infos.append(element('div', 'titre', ap.nom), element('div', 'meta', `${NOM_TYPE[ap.type]}, ${texteePlage(ap.type)}`));
     if (typeof ouvrirCapteur === 'function') {   // sync.js
       const b = element('button', 'lien', capteurs[ap.id] ? 'Capteur branché' : 'Brancher un capteur');
       b.onclick = () => ouvrirCapteur(ap);

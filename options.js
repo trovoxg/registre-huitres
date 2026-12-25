@@ -397,6 +397,7 @@ async function rafraichirSites() {
       ligne(`Nettoyages cochés : ${r.nettoyages}`, r.nettoyages ? '' : 'orange');
       ligne(r.inspection ? `Inspection maison : ${r.inspection.score} % le ${dateLisible(r.inspection.date)}` : 'Aucune inspection maison', r.inspection && r.inspection.date >= ajouterJours(aujourdhui(), -45) ? '' : 'orange');
       for (const n of r.capteurs.chauds) ligne(`Capteur, trop chaud : ${n}`, 'rouge');
+      for (const n of r.capteurs.froids || []) ligne(`Capteur, trop froid : ${n}`, 'rouge');
       for (const n of r.capteurs.muets) ligne(`Capteur muet : ${n}`, 'rouge');
       ligne(`Dernière note : ${depuisQuand(r.activite)}`);
     } else ligne(erreur, 'rouge');

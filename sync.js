@@ -377,7 +377,7 @@ function cleOctets(b64) {
 }
 function majAlertes() {
   const actives = localStorage.getItem('alertes') === '1';
-  let etat = "Recevez une alerte sur ce téléphone quand un capteur trouve un frigo trop chaud ou ne donne plus de nouvelles, même quand l'app est fermée.";
+  let etat = "Recevez une alerte sur ce téléphone quand un capteur trouve un frigo hors de sa plage ou ne donne plus de nouvelles, même quand l'app est fermée.";
   if (surIphoneSansEcran()) etat = "Sur iPhone, les alertes marchent seulement depuis l'écran d'accueil : dans Safari, touchez Partager, puis « Sur l'écran d'accueil », et ouvrez Cuisto de là.";
   else if (!alertesPossibles()) etat = "Ce navigateur ne peut pas recevoir d'alertes. Essayez avec Safari sur iPhone (depuis l'écran d'accueil) ou Chrome sur Android.";
   else if (actives) etat = 'Alertes activées sur ce téléphone.';

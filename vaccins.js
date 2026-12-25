@@ -108,7 +108,7 @@ $('#form-bris').addEventListener('submit', async (e) => {
   brisEnCours = null;
   toast('Fiche de bris enregistrée');
   await rafraichirBris();
-  majAujourdhui();
+  rafraichirTemps();
 });
 $('#bris-annuler').addEventListener('click', () => { $('#dlg-bris').close(); brisEnCours = null; });
 $('#btn-bris').addEventListener('click', () => ouvrirBris(null, null));
@@ -137,8 +137,15 @@ EXPORTS.bris = () => ({
 
 function jourVaccins() {
   majAideTemps();
+  const lignes = [];
+  // Un bris trouvé par un capteur (la nuit, par exemple) n'a pas encore de fiche : on le rappelle ici pendant 7 jours.
+  const d = new Date(); d.setDate(d.getDate() - 7);
+  const depuis = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const sansFiche = new Set(releves.filter((r) => r.auto && estVaccin(r.type) && r.date >= depuis && releveHorsPlage(r)
+    && !brisListe.some((b) => b.appareilId === r.appareilId && (b.statut === 'attente' || b.date >= r.date))).map((r) => r.appareilNom));
+  if (sansFiche.size) lignes.push(['rouge', 'Bris trouvé par un capteur', `${[...sansFiche].join(', ')} : fiche de bris à ouvrir`, 'temps']);
   const ouverts = brisListe.filter((b) => b.statut === 'attente');
-  if (!ouverts.length) return [];
-  return [['rouge', 'Bris de la chaîne de froid',
-    `${plur(ouverts.length, 'fiche')} en attente : produits en quarantaine, santé publique à aviser`, 'bris']];
+  if (ouverts.length) lignes.push(['rouge', 'Bris de la chaîne de froid',
+    `${plur(ouverts.length, 'fiche')} en attente : produits en quarantaine, santé publique à aviser`, 'bris']);
+  return lignes;
 }
