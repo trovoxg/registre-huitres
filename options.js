@@ -394,6 +394,10 @@ async function rafraichirSites() {
       ligne(`Températures du froid : ${plur(r.froid.faits, 'relevé')} sur ${r.froid.attendus} prévus`, r.froid.faits < r.froid.attendus * 0.6 ? 'orange' : '');
       if (r.sansMesure) ligne(`${plur(r.sansMesure, 'problème')} de température sans mesure notée`, 'rouge');
       else if (r.froid.hors + r.chaud.hors) ligne(`${plur(r.froid.hors + r.chaud.hors, 'problème')} de température, mesure notée`);
+      const v = r.vaccins || {};
+      if (v.sansFiche) ligne(`${plur(v.sansFiche, 'bris', 'bris')} de la chaîne de froid sans fiche`, 'rouge');
+      if (v.attente) ligne(`${plur(v.attente, 'fiche')} de bris en attente de la santé publique`, 'orange');
+      else if (v.bris && !v.sansFiche) ligne(`${plur(v.bris, 'bris', 'bris')} de la chaîne de froid, fiche remplie`);
       ligne(`Nettoyages cochés : ${r.nettoyages}`, r.nettoyages ? '' : 'orange');
       ligne(r.inspection ? `Inspection maison : ${r.inspection.score} % le ${dateLisible(r.inspection.date)}` : 'Aucune inspection maison', r.inspection && r.inspection.date >= ajouterJours(aujourdhui(), -45) ? '' : 'orange');
       for (const n of r.capteurs.chauds) ligne(`Capteur, trop chaud : ${n}`, 'rouge');
