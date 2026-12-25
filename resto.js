@@ -11,13 +11,16 @@ const PLAGES = {
 };
 const SEUILS = { frigo: 4, congel: -18, vaccin: 8, congelvaccin: -15 };
 const estVaccin = (type) => type === 'vaccin' || type === 'congelvaccin';
-const texteePlage = (type) => {
-  const p = PLAGES[type] || {};
+// Pour les vaccins, la plage du fabricant remplace celle de base : { min, max } gardée sur l'appareil et sur ses relevés.
+const plageValide = (p) => !!p && Number.isFinite(p.min) && Number.isFinite(p.max) && p.min < p.max;
+const plageDe = (type, plage) => (estVaccin(type) && plageValide(plage) ? plage : PLAGES[type]);
+const texteePlage = (type, plage) => {
+  const p = plageDe(type, plage) || {};
   return p.min === undefined ? `max ${nombre(p.max)} °C` : `entre ${nombre(p.min)} et ${nombre(p.max)} °C`;
 };
 // Renvoie 'chaud', 'froid' ou null.
-function horsPlage(type, val) {
-  const p = PLAGES[type];
+function horsPlage(type, val, plage) {
+  const p = plageDe(type, plage);
   if (!p || val === null || val === '' || val === undefined || !Number.isFinite(Number(val))) return null;
   const v = Number(val);
   if (v > p.max) return 'chaud';
@@ -75,7 +78,7 @@ async function rafraichirTemps() {
     if (duJour.length < 2) manquants++;
     const carte = element('div', 'carte');
     const tete = element('div', 'carte-tete');
-    tete.append(element('b', '', ap.nom), element('span', 'sous', `${ap.nom === NOM_TYPE[ap.type] ? '' : NOM_TYPE[ap.type] + ', '}${texteePlage(ap.type)}`));
+    tete.append(element('b', '', ap.nom), element('span', 'sous', `${ap.nom === NOM_TYPE[ap.type] ? '' : NOM_TYPE[ap.type] + ', '}${texteePlage(ap.type, ap.plage)}`));
     const statut = element('p', 'statut');
     if (!duJour.length) {
       statut.classList.add('attente');
@@ -89,7 +92,7 @@ async function rafraichirTemps() {
     let ligneCapteur = '';
     if (cap) {
       const vieux = !cap.t || Date.now() - cap.t > 2 * 3600_000;
-      const p = element('p', 'statut' + (vieux || horsPlage(ap.type, cap.derniere) ? ' rouge' : ''),
+      const p = element('p', 'statut' + (vieux || horsPlage(ap.type, cap.derniere, ap.plage) ? ' rouge' : ''),
         cap.t ? `Capteur : ${nombre(cap.derniere)} °C (${vieux ? 'pas de nouvelles depuis ' : ''}${heureSync(cap.t)})` : 'Capteur branché : en attente de la première mesure');
       ligneCapteur = p;
     }
@@ -114,6 +117,7 @@ async function rafraichirTemps() {
       if (!Number.isFinite(valeur)) return;
       const r = { id: nouvelId(), appareilId: ap.id, appareilNom: ap.nom, type: ap.type, valeur, date: auj, heure: heureMaintenant(), mesure: '', cree: Date.now() };
       if (estVaccin(ap.type)) {
+        if (plageValide(ap.plage)) r.plage = ap.plage;   // le relevé garde la plage du moment, même si on la change plus tard
         r.mini = Number(champs.mini.value);
         r.maxi = Number(champs.maxi.value);
         if (!Number.isFinite(r.mini) || !Number.isFinite(r.maxi)) return;
@@ -129,7 +133,7 @@ async function rafraichirTemps() {
       rafraichirTemps();
     });
     const historique = releves.filter((r) => r.appareilId === ap.id);   // du plus récent au plus ancien
-    carte.append(tete, statut, ligneCapteur, etincelle(ap.type, historique.slice(0, 14).reverse()), form);
+    carte.append(tete, statut, ligneCapteur, etincelle(ap.type, historique.slice(0, 14).reverse(), ap.plage), form);
     zone.appendChild(carte);
   }
   compte('temps', manquants);
@@ -181,7 +185,12 @@ function afficherAppareils() {
   for (const ap of appareils()) {
     const li = element('li', 'ligne');
     const infos = element('div', 'infos');
-    infos.append(element('div', 'titre', ap.nom), element('div', 'meta', `${NOM_TYPE[ap.type]}, ${texteePlage(ap.type)}`));
+    infos.append(element('div', 'titre', ap.nom), element('div', 'meta', `${NOM_TYPE[ap.type]}, ${texteePlage(ap.type, ap.plage)}`));
+    if (estVaccin(ap.type)) {
+      const b = element('button', 'lien', 'Changer la plage');
+      b.onclick = () => ouvrirPlage(ap);
+      infos.appendChild(b);
+    }
     if (typeof ouvrirCapteur === 'function') {   // sync.js
       const b = element('button', 'lien', capteurs[ap.id] ? 'Capteur branché' : 'Brancher un capteur');
       b.onclick = () => ouvrirCapteur(ap);
@@ -198,31 +207,96 @@ function afficherAppareils() {
     ul.appendChild(li);
   }
 }
-$('#gerer-appareils').addEventListener('click', () => { afficherAppareils(); $('#dlg-appareils').showModal(); });
+$('#gerer-appareils').addEventListener('click', () => { afficherAppareils(); majPlageAjout(); $('#dlg-appareils').showModal(); });
 $('#form-appareil').addEventListener('submit', (e) => {
   e.preventDefault();
   const nom = $('#ap-nom').value.trim();
   if (!nom) return;
-  ecrire('appareils', [...appareils(), { id: nouvelId(), nom, type: $('#ap-type').value }]);
+  const ap = { id: nouvelId(), nom, type: $('#ap-type').value };
+  if (estVaccin(ap.type)) {
+    const plage = lirePlage(ap.type, '#ap-min', '#ap-max');
+    if (!plage) return;
+    if (!plageDeBase(ap.type, plage)) ap.plage = plage;
+  }
+  ecrire('appareils', [...appareils(), ap]);
   $('#ap-nom').value = '';
+  majPlageAjout();
   afficherAppareils(); rafraichirTemps();
 });
 
-EXPORTS.temps = () => ({
+/* Plage du fabricant, pour les appareils à vaccins seulement */
+const plageDeBase = (type, p) => p.min === PLAGES[type].min && p.max === PLAGES[type].max;
+function lirePlage(type, idMin, idMax) {
+  const min = $(idMin), max = $(idMax);
+  const p = { min: min.value === '' ? NaN : Number(min.value), max: max.value === '' ? NaN : Number(max.value) };
+  max.setCustomValidity(plageValide(p) ? '' : 'Le maximum doit être plus haut que le minimum.');
+  return max.reportValidity() && plageValide(p) ? p : null;
+}
+function majPlageAjout() {
+  const type = $('#ap-type').value, vaccin = estVaccin(type);
+  $('#ap-plage').hidden = !vaccin;
+  for (const [id, cle] of [['#ap-min', 'min'], ['#ap-max', 'max']]) {
+    $(id).required = vaccin; $(id).setCustomValidity('');
+    $(id).value = vaccin ? PLAGES[type][cle] : '';
+  }
+}
+$('#ap-type').addEventListener('change', majPlageAjout);
+
+let appareilPlage = null;
+function ouvrirPlage(ap) {
+  appareilPlage = ap;
+  const p = plageDe(ap.type, ap.plage), base = PLAGES[ap.type];
+  $('#plage-titre').textContent = `Plage : ${ap.nom}`;
+  $('#plage-min').value = p.min;
+  $('#plage-max').value = p.max;
+  $('#plage-base').textContent = `Remettre ${nombre(base.min)} à ${nombre(base.max)} °C`;
+  $('#plage-max').setCustomValidity('');
+  $('#dlg-plage').showModal();
+}
+$('#plage-base').addEventListener('click', () => {
+  $('#plage-min').value = PLAGES[appareilPlage.type].min;
+  $('#plage-max').value = PLAGES[appareilPlage.type].max;
+  $('#plage-max').setCustomValidity('');
+});
+$('#form-plage').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const plage = lirePlage(appareilPlage.type, '#plage-min', '#plage-max');
+  if (!plage) return;
+  ecrire('appareils', appareils().map((x) => {
+    if (x.id !== appareilPlage.id) return x;
+    const { plage: _, ...reste } = x;
+    return plageDeBase(x.type, plage) ? reste : { ...reste, plage };
+  }));
+  $('#dlg-plage').close();
+  toast('Plage enregistrée');
+  afficherAppareils(); rafraichirTemps();
+});
+// Le message « maximum plus haut que le minimum » s'efface dès qu'on corrige
+for (const [a, b] of [['#ap-min', '#ap-max'], ['#plage-min', '#plage-max']]) {
+  for (const id of [a, b]) $(id).addEventListener('input', () => $(b).setCustomValidity(''));
+}
+
+EXPORTS.temps = () => {
+  const lignes = dansPeriode(releves, 'date').map((r) => ({ ...r, horsNorme: !!releveHorsPlage(r) }));
+  const vaccins = estSante() || lignes.some((r) => estVaccin(r.type));
+  return {
   titre: 'Températures des appareils de froid', fichier: 'temperatures',
-  note: estSante() ? 'Vaccins réfrigérés : entre 2 et 8 °C.' : 'Maximum : 4 °C au réfrigérateur, -18 °C au congélateur (MAPAQ).',
-  lignes: dansPeriode(releves, 'date').map((r) => ({ ...r, horsNorme: tropChaud(r.type, r.valeur) })),
+  note: estSante() ? 'Vaccins réfrigérés : entre 2 et 8 °C, sauf autre plage indiquée par le fabricant. La plage suivie est inscrite à chaque ligne.' : 'Maximum : 4 °C au réfrigérateur, -18 °C au congélateur (MAPAQ).',
+  lignes,
   colonnes: [
     ['Date', (r) => r.date, true],
     ['Heure', (r) => heureLisible(r.heure)],
     ['Appareil', (r) => r.appareilNom],
     ['Type', (r) => NOM_TYPE[r.type]],
     ['Température (°C)', (r) => nombre(r.valeur)],
-    ['Maximum (°C)', (r) => SEUILS[r.type]],
+    ...(vaccins
+      ? [['Mini (°C)', (r) => nombre(r.mini)], ['Maxi (°C)', (r) => nombre(r.maxi)], ['Plage', (r) => texteePlage(r.type, r.plage)]]
+      : [['Maximum (°C)', (r) => SEUILS[r.type]]]),
     ['Conforme', (r) => (r.horsNorme ? 'Non' : 'Oui')],
     ['Mesure prise', (r) => r.mesure],
   ],
-});
+  };
+};
 
 /* ================= Réceptions ================= */
 let receptions = [];
@@ -758,11 +832,11 @@ $('#form-prepa').addEventListener('submit', async (e) => {
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // Mini-courbe des derniers relevés, avec le maximum en pointillé
-function etincelle(type, liste) {
+function etincelle(type, liste, plageAppareil) {
   const zone = element('div', 'etincelle');
   if (liste.length < 2) return zone;
   const vals = liste.map((r) => Number(r.valeur));
-  const plage = PLAGES[type] || { max: SEUILS[type] };
+  const plage = plageDe(type, plageAppareil) || { max: SEUILS[type] };
   const reperes = [plage.max, ...(plage.min === undefined ? [] : [plage.min])];
   const lo = Math.min(...vals, ...reperes) - 1, hi = Math.max(...vals, ...reperes) + 1;
   const y = (v) => (30 - ((v - lo) / (hi - lo)) * 30).toFixed(1);

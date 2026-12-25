@@ -6,7 +6,7 @@
 function releveHorsPlage(r) {
   if (!r) return null;
   for (const v of [r.valeur, r.mini, r.maxi]) {
-    const souci = horsPlage(r.type, v);
+    const souci = horsPlage(r.type, v, r.plage);
     if (souci) return souci;
   }
   return null;
