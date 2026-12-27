@@ -1,5 +1,5 @@
 /* Cuisto : registre de salubrité.
-   Principes : fond uni, listes groupées avec des traits fins, une seule graisse forte.
+   Principes : fond crème, listes groupées avec des traits fins, une seule graisse forte.
    Vert basilic : l'app et ses boutons. Jaune safran : le « + » et la journée qui avance.
    L'ambre et le rouge restent réservés à ce qui est à faire et aux problèmes.
    L'app reste claire même si le téléphone est en mode nuit. */
@@ -7,7 +7,7 @@
   --marque: #0f6b45;        /* basilic : boutons, onglet ouvert */
   --marque-sombre: #0b4a33; /* en-tête */
   --safran: #ffc13b;        /* « + » et avancement */
-  --fond: #f1f5f1;
+  --fond: #fdf6e6;
   --nacre: #ffffff;         /* listes, cartes, fenêtres */
   --gris-fond: #eceeec;
   --encre: #1a1d1c;
@@ -455,6 +455,60 @@ dialog .danger { width: 100%; margin-top: 8px; }
 .cpt-types span { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 6px 10px; border: 1px solid var(--bord-champ); border-radius: var(--r-petit); line-height: 1.25; }
 .cpt-types input:checked + span { background: var(--marque); color: #fff; border-color: var(--marque); }
 .cpt-types input:focus-visible + span { outline: 2px solid var(--lien); outline-offset: 2px; }
+
+/* ---------- Fond : petits dessins de cuisine, sauf en pharmacie et en clinique ---------- */
+body[data-etab]:not([data-etab="pharmacie"], [data-etab="clinique"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none' stroke='%23d9a441' stroke-opacity='.3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(22 20) rotate(-18 20 20)'%3E%3Cpath d='M6 34C4 16 16 4 36 4c1 20-11 32-30 30Zm0 0L26 14'/%3E%3C/g%3E%3Cg transform='translate(128 14) rotate(14 20 20)'%3E%3Cpath d='M8 18h26v14a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5ZM3 20h5M34 20h5M6 18h30M21 18v-4M15 9c0-3 3-3 3-6M25 9c0-3 3-3 3-6'/%3E%3C/g%3E%3Cg transform='translate(74 84) rotate(24 20 20)'%3E%3Cpath d='M14 4v10a6 6 0 0 0 12 0V4M20 4v34'/%3E%3C/g%3E%3Cg transform='translate(160 104)'%3E%3Ccircle cx='20' cy='22' r='14'/%3E%3Cpath d='M20 8c0-4 3-6 7-6M20 8c-4-3-8-3-10-1'/%3E%3C/g%3E%3Cg transform='translate(16 140) rotate(10 20 20)'%3E%3Cpath d='M9 30h22v6H9zM9 30V22a8 8 0 0 1 3-15 9 9 0 0 1 16 0 8 8 0 0 1 3 15v8'/%3E%3C/g%3E%3Cg transform='translate(108 162) rotate(-30 20 20)'%3E%3Cpath d='M4 20c0-6 5-10 11-10s9 4 14 6 8 2 9 4-4 2-9 4-8 6-14 6S4 26 4 20Z'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* ---------- Ordinateur : menu à gauche, contenu plus large ---------- */
+@media screen and (min-width: 1000px) {
+  :root { --menu: 232px; --cote: max(40px, calc((100vw - var(--menu) - 980px) / 2)); }
+  body { padding: 0 0 48px var(--menu); }
+  body[data-etab]:not([data-etab="pharmacie"], [data-etab="clinique"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 220 220' fill='none' stroke='%23d9a441' stroke-opacity='.17' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(22 20) rotate(-18 20 20)'%3E%3Cpath d='M6 34C4 16 16 4 36 4c1 20-11 32-30 30Zm0 0L26 14'/%3E%3C/g%3E%3Cg transform='translate(128 14) rotate(14 20 20)'%3E%3Cpath d='M8 18h26v14a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5ZM3 20h5M34 20h5M6 18h30M21 18v-4M15 9c0-3 3-3 3-6M25 9c0-3 3-3 3-6'/%3E%3C/g%3E%3Cg transform='translate(74 84) rotate(24 20 20)'%3E%3Cpath d='M14 4v10a6 6 0 0 0 12 0V4M20 4v34'/%3E%3C/g%3E%3Cg transform='translate(160 104)'%3E%3Ccircle cx='20' cy='22' r='14'/%3E%3Cpath d='M20 8c0-4 3-6 7-6M20 8c-4-3-8-3-10-1'/%3E%3C/g%3E%3Cg transform='translate(16 140) rotate(10 20 20)'%3E%3Cpath d='M9 30h22v6H9zM9 30V22a8 8 0 0 1 3-15 9 9 0 0 1 16 0 8 8 0 0 1 3 15v8'/%3E%3C/g%3E%3Cg transform='translate(108 162) rotate(-30 20 20)'%3E%3Cpath d='M4 20c0-6 5-10 11-10s9 4 14 6 8 2 9 4-4 2-9 4-8 6-14 6S4 26 4 20Z'/%3E%3C/g%3E%3C/svg%3E"); }
+
+  .top { background: none; color: var(--encre); padding-top: 28px; padding-bottom: 8px; }
+  .top h1 { font-size: 2.1rem; }
+  .marque, .date-jour, .jour { color: var(--doux); }
+  .bouton-menu, .bouton-retour { color: var(--encre); background: var(--nacre); border-color: var(--bord-champ); }
+  :is(.bouton-menu, .bouton-retour):is(:hover, :active) { background: var(--gris-fond); }
+  .avancement { margin-top: 20px; padding: 18px 22px; background: var(--marque-sombre); color: #fff; border-radius: 16px; }
+  .avancement .jour { color: #bfe0cf; }
+  .avancement .jour.auj { color: #fff; }
+  .avancement-texte { display: flex; align-items: center; justify-content: space-between; gap: 32px; font-size: 1.1rem; }
+  .semaine { flex: 0 1 320px; max-width: none; margin: 0; }
+  .barre-compacte { left: var(--menu); }
+
+  main { max-width: none; margin: 0; padding: 16px var(--cote) 8px; }
+  main > .sous-onglets:first-child { margin: -8px 0 20px; padding: 0; background: none; }
+
+  .sections {
+    top: 0; right: auto; width: var(--menu); display: flex; flex-direction: column; gap: 4px;
+    padding: 28px 14px; background: var(--marque-sombre); border: 0; overflow-y: auto;
+  }
+  .sections button { flex: none; flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 48px; padding: 0 14px; border-radius: 10px; color: #d5eadf; font-size: 1rem; font-variation-settings: normal; }
+  .sections button:hover { background: rgba(255, 255, 255, .08); }
+  .sections button.actif { background: rgba(255, 255, 255, .15); color: #fff; font-weight: 600; }
+  .sections button:focus-visible { outline-color: #fff; outline-offset: -2px; }
+  .sections .bouton-noter { order: -1; padding: 0 14px; margin-bottom: 18px; min-height: 54px; background: var(--safran); color: #1a1d1c; font-weight: 700; }
+  .sections .bouton-noter:hover { background: #ffcd61; }
+  .sections .bouton-noter::after { content: 'Noter'; }
+  .sections .bouton-noter span { width: auto; height: auto; background: none !important; }
+  .sections .bouton-noter svg { width: 24px; height: 24px; }
+  .badge { position: static; margin-left: auto; width: 9px; height: 9px; }
+  .sections .badge.rouge { background: var(--safran); }
+
+  .cartes-jour { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: none; border: 0; border-radius: 0; overflow: visible; }
+  .cartes-jour > * { background: var(--nacre); border: 1px solid var(--ligne); border-radius: var(--r); min-height: 72px; }
+  .cartes-jour > .tout-bon { grid-column: 1 / -1; min-height: 0; }
+  .cartes { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+  .tuiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .tuile { min-height: 124px; font-size: .95rem; justify-content: center; }
+  .tuile:hover { border-color: var(--marque); }
+  main > button.large, main > button.centre { width: auto; min-width: 280px; }
+  .nombre { top: 14px; }
+  dialog.feuille { margin: auto; border-radius: 20px; }
+  dialog.feuille .tuiles { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  #toast { left: calc(50% + var(--menu) / 2); bottom: 28px; }
+}
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
