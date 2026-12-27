@@ -445,18 +445,21 @@ function jourCuisine() {
 async function rafraichirCuisine() { await Promise.all([rafraichirChaud(), rafraichirNettoyage(), rafraichirThermos()]); }
 
 /* ---------- Type d'établissement ---------- */
-// RPA et CPE : pas d'huîtres, l'onglet disparaît (il revient si on change de type).
+// RPA et CPE : pas d'huîtres, la page disparaît (elle revient si on change de type).
 // Cartes d'Aujourd'hui à ne pas montrer selon le type d'établissement.
 const PAGES_SANS_SANTE = ['chaud', 'refroid', 'prepas', 'plats', 'huitres', 'commandes', 'rappels', 'inspection'];
-const pageCachee = (page) => estSante() && PAGES_SANS_SANTE.includes(page);
+const pageCachee = (page) => {
+  if (page === 'huitres' && ['rpa', 'cpe'].includes(typeEtab())) return true;
+  if (['peremptions', 'entretien', 'bris'].includes(page)) return !estSante();
+  if (page === 'sterilisation') return typeEtab() !== 'clinique';
+  return estSante() && PAGES_SANS_SANTE.includes(page);
+};
 
 // Onglets du bas cachés selon le type d'établissement.
 const ONGLETS_SANTE = ['peremptions', 'sterilisation'];
 const ONGLETS_CACHES = {
-  rpa: ['huitres', ...ONGLETS_SANTE],
-  cpe: ['huitres', ...ONGLETS_SANTE],
-  pharmacie: ['huitres', 'prepas', 'commandes', 'sterilisation'],
-  clinique: ['huitres', 'prepas', 'commandes'],
+  pharmacie: ['prepas', 'sterilisation'],
+  clinique: ['prepas', 'peremptions'],   // les péremptions sont dans « Plus »
 };
 // Ce que devient l'app selon la porte : son nom, son titre, son raccourci.
 const MARQUE_TYPE = {
@@ -475,11 +478,13 @@ function appliquerType() {
   if (titreIos) titreIos.content = m ? m.titre : 'Cuisto';
   const lienManifeste = document.querySelector('link[rel="manifest"]');
   if (lienManifeste) lienManifeste.setAttribute('href', m ? m.manifeste : 'manifest.webmanifest');
+  SECTIONS.peremptions.onglet = t === 'clinique' ? 'plus' : 'peremptions';
+  document.querySelectorAll('#vue-plus [data-aller]').forEach((b) => { b.hidden = pageCachee(b.dataset.aller); });
   const caches = ONGLETS_CACHES[t] || ONGLETS_SANTE;
   const onglets = [...document.querySelectorAll('.sections [data-onglet]')];
   for (const b of onglets) b.hidden = caches.includes(b.dataset.onglet);
-  $('.sections').style.setProperty('--n', onglets.length - caches.length);
-  if (caches.includes(SECTIONS[sectionActive]?.onglet) || pageCachee(sectionActive) || (sectionActive === 'entretien' && !estSante())) changerSection('aujourdhui');
+  $('.sections').style.setProperty('--n', onglets.length - caches.length + 1);   // + 1 : le bouton « + »
+  if (caches.includes(SECTIONS[sectionActive]?.onglet) || pageCachee(sectionActive)) changerSection('aujourdhui');
   else changerSection(sectionActive);
 }
 $('#type-etab').addEventListener('change', async (e) => {

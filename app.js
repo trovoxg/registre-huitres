@@ -608,11 +608,11 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 /* ---------- Sections ----------
-   La barre du bas a 6 onglets ; « Froid » et « Plus » contiennent chacun 2 pages. */
+   La barre du bas a 4 onglets et un gros « + » au centre ; « Plus » ouvre une grille avec toutes les autres pages. */
 const SECTIONS = {
   aujourdhui: { vue: '#vue-aujourdhui', onglet: 'aujourdhui', titre: "Aujourd'hui" },
   nettoyage: { vue: '#vue-nettoyage', onglet: 'aujourdhui', titre: 'Nettoyage' },
-  huitres: { vue: '#vue-liste', onglet: 'huitres', titre: 'Huîtres' },
+  huitres: { vue: '#vue-liste', onglet: 'plus', titre: 'Huîtres' },
   temps: { vue: '#vue-temps', onglet: 'froid', titre: 'Températures' },
   chaud: { vue: '#vue-chaud', onglet: 'froid', titre: 'Au chaud' },
   refroid: { vue: '#vue-refroid', onglet: 'froid', titre: 'Refroidissement' },
@@ -624,8 +624,9 @@ const SECTIONS = {
   peremptions: { vue: '#vue-peremptions', onglet: 'peremptions', titre: 'Péremptions' },
   sterilisation: { vue: '#vue-sterilisation', onglet: 'sterilisation', titre: 'Stérilisation' },
   entretien: { vue: '#vue-entretien', onglet: 'aujourdhui', titre: 'Entretien' },
-  sites: { vue: '#vue-sites', onglet: 'aujourdhui', titre: 'Mes établissements' },
-  commandes: { vue: '#vue-commandes', onglet: 'commandes', titre: 'Commandes' },
+  sites: { vue: '#vue-sites', onglet: 'plus', titre: 'Mes établissements' },
+  commandes: { vue: '#vue-commandes', onglet: 'plus', titre: 'Commandes' },
+  plus: { vue: '#vue-plus', onglet: 'plus', titre: 'Plus' },
   receptions: { vue: '#vue-receptions', onglet: 'plus', titre: 'Livraisons' },
   pertes: { vue: '#vue-pertes', onglet: 'plus', titre: 'Pertes' },
 };
@@ -634,7 +635,6 @@ function changerSection(nom) {
   if (!SECTIONS[nom]) nom = 'aujourdhui';
   sectionActive = nom;
   const { onglet, titre } = SECTIONS[nom];
-  localStorage.setItem('page-' + onglet, nom);
   for (const [cle, sec] of Object.entries(SECTIONS)) $(sec.vue).hidden = cle !== nom;
   document.querySelectorAll('.sections button').forEach((b) => b.classList.toggle('actif', b.dataset.onglet === onglet));
   document.querySelectorAll('[data-aller]').forEach((b) => b.classList.toggle('actif', b.dataset.aller === nom));
@@ -645,9 +645,9 @@ function changerSection(nom) {
 }
 document.querySelectorAll('.sections button').forEach((b) => b.addEventListener('click', () => {
   const o = b.dataset.onglet;
-  const premiere = Object.keys(SECTIONS).find((k) => SECTIONS[k].onglet === o);
-  const memoire = localStorage.getItem('page-' + o);
-  changerSection(SECTIONS[memoire]?.onglet === o && !pageCachee(memoire) ? memoire : premiere);
+  if (!o) return;   // le « + » du centre : accueil.js
+  if (o === 'plus') return changerSection('plus');
+  changerSection(Object.keys(SECTIONS).find((k) => SECTIONS[k].onglet === o));   // un onglet ouvre toujours sa première page
 }));
 document.querySelectorAll('[data-aller]').forEach((b) => b.addEventListener('click', () => changerSection(b.dataset.aller)));
 // Petit compteur affiché à plusieurs endroits (ex. Frigos dans les deux pages de « Froid »)

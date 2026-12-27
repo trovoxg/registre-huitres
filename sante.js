@@ -88,6 +88,7 @@ async function rafraichirPeremptions() {
     ul.appendChild(li);
   }
   $('#n-peremptions').textContent = perimes().length + bientotPerimes().length || '';
+  compte('peremptions', perimes().length + bientotPerimes().length);   // la grille « Plus »
   remplirListe('#liste-produits-sante', [...PRODUITS_COURANTS, ...peremptions.map((p) => p.nom)]);
   majAujourdhui();
 }

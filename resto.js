@@ -702,7 +702,7 @@ async function rafraichirRefroid() {
     carte.append(form, jeter);
     zone.appendChild(carte);
   }
-  if (!enCours.length) zone.appendChild(element('p', 'vide', 'Aucun refroidissement en cours. Commence-en un dès qu\'un aliment cuit sort du feu.'));
+  if (!enCours.length) zone.appendChild(element('p', 'vide', 'Aucun refroidissement en cours. Commencez-en un dès qu\'un aliment cuit sort du feu.'));
 
   const ul = $('#refroid-finis');
   ul.innerHTML = '';
@@ -885,6 +885,12 @@ function courbeRefroid(e) {
 }
 
 /* ================= Aujourd'hui : ce qui reste à faire ================= */
+// Une couleur par sorte de contrôle, la même partout : ici, dans « Plus » et dans la feuille du « + »
+const COULEUR_PAGE = {
+  temps: 'bleu', refroid: 'bleu', huitres: 'bleu', chaud: 'tomate', rappels: 'tomate', bris: 'tomate',
+  prepas: 'safran', commandes: 'safran', peremptions: 'safran', receptions: 'violet', plats: 'violet',
+  nettoyage: 'basilic', inspection: 'basilic', entretien: 'basilic', sterilisation: 'basilic', thermo: 'bleu',
+};
 function majAujourdhui() {
   const zone = $('#a-faire');
   if (!zone || !db) return;
@@ -923,13 +929,16 @@ function majAujourdhui() {
   if (rappel) items.push(['orange', 'Sauvegarde', rappel, 'copie']);
 
   const aMontrer = items.filter(([, , , page]) => page === 'copie' || typeof pageCachee !== 'function' || !pageCachee(page));
+  // Le plus pressé en premier : rouge, puis à faire, puis le reste
+  const rang = { rouge: 0, orange: 1 };
+  aMontrer.sort((a, b) => (rang[a[0]] ?? 2) - (rang[b[0]] ?? 2));
   zone.innerHTML = '';
   for (const [niveau, titre, texte, page] of aMontrer) {
     const b = element('button', 'carte-jour ' + niveau);
     const t = element('span', 'txt');
     t.append(element('b', '', titre), element('span', '', texte));
     const nom = titre === 'Thermomètre' ? 'thermo' : page;
-    if (document.getElementById('i-' + nom)) b.innerHTML = `<svg aria-hidden="true"><use href="#i-${nom}"/></svg>`;
+    if (document.getElementById('i-' + nom)) b.innerHTML = `<span class="pastille ${COULEUR_PAGE[nom] || 'gris'}"><svg aria-hidden="true"><use href="#i-${nom}"/></svg></span>`;
     b.append(t);
     b.onclick = () => (page === 'copie' ? faireCopie() : changerSection(page));
     zone.appendChild(b);
@@ -949,5 +958,7 @@ function majAujourdhui() {
 
   const urgents = items.filter((i) => i[0] === 'rouge' || i[0] === 'orange').length;
   $('#n-aujourdhui').textContent = urgents || '';
+  $('#n-plus').textContent = aMontrer.filter((i) => i[0] && SECTIONS[i[3]]?.onglet === 'plus').length || '';
+  if (typeof majAccueil === 'function') majAccueil(total ? faits / total : 0);   // accueil.js
   $('#n-froid').textContent = relevesManquants + refroidsEnRetard + (typeof chaudsManquants === 'function' ? chaudsManquants() : 0) || '';
 }

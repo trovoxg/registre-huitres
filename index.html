@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0b4a33" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b4a33" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cuisto">
@@ -15,21 +15,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="stylesheet" href="style.css?v=45">
 </head>
 <body>
 <div class="barre-compacte" id="barre-compacte" aria-hidden="true"></div>
 <div class="bandeau-abo" id="bandeau-abo" role="status" hidden></div>
 <header class="top">
   <div class="top-ligne">
+    <button id="btn-retour" class="bouton-retour" hidden><svg aria-hidden="true"><use href="#i-retour"/></svg>Plus</button>
     <span class="marque">Cuisto</span>
     <button id="btn-menu" class="bouton-menu">Menu</button>
   </div>
   <h1 id="titre-section">Aujourd'hui</h1>
   <p id="date-du-jour" class="date-jour"><span id="date-texte"></span></p>
   <div id="anneau" class="avancement" hidden>
-    <span id="anneau-chiffre"></span>
-    <span class="avancement-piste" aria-hidden="true"><span class="avancement-fait"></span></span>
+    <span class="cercle" aria-hidden="true"><span id="anneau-pourcent"></span></span>
+    <div class="avancement-texte">
+      <span id="anneau-chiffre"></span>
+      <div id="semaine" class="semaine" role="img"></div>
+    </div>
   </div>
 </header>
 
@@ -53,17 +57,22 @@
   <symbol id="i-pertes" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
   <symbol id="i-bris" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
   <symbol id="i-sterilisation" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-retour" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-ajouter" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></symbol>
+  <symbol id="i-rapport" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6"/><path d="M8 13h8"/><path d="M8 17h5"/></symbol>
+  <symbol id="i-sites" viewBox="0 0 24 24"><path d="M4 10v10h16V10"/><path d="M2 10 5 4h14l3 6Z"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-plats" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 16.5h.01"/></symbol>
 </svg>
 
 <nav class="sections" aria-label="Sections">
   <button data-onglet="aujourdhui"><svg aria-hidden="true"><use href="#i-aujourdhui"/></svg><span class="nom">Aujourd'hui</span> <span id="n-aujourdhui" class="badge rouge"></span></button>
-  <button data-onglet="huitres"><svg aria-hidden="true"><use href="#i-huitres"/></svg><span class="nom">Huîtres</span> <span id="n-huitres" class="badge rouge"></span></button>
   <button data-onglet="froid"><svg aria-hidden="true"><use href="#i-temps"/></svg><span class="nom">Temp.</span> <span id="n-froid" class="badge rouge"></span></button>
+  <button id="btn-noter" class="bouton-noter" aria-label="Noter quelque chose"><span><svg aria-hidden="true"><use href="#i-ajouter"/></svg></span></button>
   <button data-onglet="prepas"><svg aria-hidden="true"><use href="#i-prepas"/></svg><span class="nom">Prépas</span> <span id="n-prepas" class="badge rouge"></span></button>
-  <button data-onglet="commandes"><svg aria-hidden="true"><use href="#i-commandes"/></svg><span class="nom">Commandes</span> <span id="n-commandes" class="badge"></span></button>
   <button data-onglet="peremptions" hidden><svg aria-hidden="true"><use href="#i-peremptions"/></svg><span class="nom">Péremptions</span> <span id="n-peremptions" class="badge rouge"></span></button>
   <button data-onglet="sterilisation" hidden><svg aria-hidden="true"><use href="#i-sterilisation"/></svg><span class="nom">Stérilisation</span> <span id="n-sterilisation" class="badge rouge"></span></button>
-  <button data-onglet="plus"><svg aria-hidden="true"><use href="#i-livraisons"/></svg><span class="nom">Livraisons</span></button>
+  <button data-onglet="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg><span class="nom">Plus</span> <span id="n-plus" class="badge rouge"></span></button>
 </nav>
 
 <main id="vue-liste">
@@ -80,6 +89,33 @@
   <p id="aide-filtre" class="aide"></p>
   <ul id="liste" class="liste"></ul>
   <p id="vide" class="vide" hidden></p>
+</main>
+
+<main id="vue-plus" hidden>
+  <h2 class="titre-groupe">Produits</h2>
+  <div class="tuiles">
+    <button class="tuile" data-aller="huitres"><span class="pastille bleu"><svg aria-hidden="true"><use href="#i-huitres"/></svg></span><span class="nom">Huîtres</span> <span id="n-huitres" class="nombre"></span></button>
+    <button class="tuile" data-aller="receptions"><span class="pastille violet"><svg aria-hidden="true"><use href="#i-livraisons"/></svg></span><span class="nom">Livraisons</span></button>
+    <button class="tuile" data-aller="commandes"><span class="pastille safran"><svg aria-hidden="true"><use href="#i-commandes"/></svg></span><span class="nom">Commandes</span> <span id="n-commandes" class="nombre calme"></span></button>
+    <button class="tuile" data-aller="pertes"><span class="pastille gris"><svg aria-hidden="true"><use href="#i-pertes"/></svg></span><span class="nom">Pertes</span></button>
+    <button class="tuile" data-aller="peremptions"><span class="pastille safran"><svg aria-hidden="true"><use href="#i-peremptions"/></svg></span><span class="nom">Péremptions</span> <span class="nombre" data-compte="peremptions"></span></button>
+    <button class="tuile" data-aller="rappels"><span class="pastille tomate"><svg aria-hidden="true"><use href="#i-rappels"/></svg></span><span class="nom">Rappels</span> <span class="nombre" data-compte="rappels"></span></button>
+  </div>
+  <h2 class="titre-groupe">Contrôles</h2>
+  <div class="tuiles">
+    <button class="tuile" data-aller="chaud"><span class="pastille tomate"><svg aria-hidden="true"><use href="#i-chaud"/></svg></span><span class="nom">Cuisson et chaud</span> <span class="nombre" data-compte="chaud"></span></button>
+    <button class="tuile" data-aller="refroid"><span class="pastille bleu"><svg aria-hidden="true"><use href="#i-refroid"/></svg></span><span class="nom">Refroidir</span> <span class="nombre" data-compte="refroid"></span></button>
+    <button class="tuile" data-aller="plats"><span class="pastille violet"><svg aria-hidden="true"><use href="#i-plats"/></svg></span><span class="nom">Allergènes</span></button>
+    <button class="tuile" data-aller="nettoyage"><span class="pastille basilic"><svg aria-hidden="true"><use href="#i-nettoyage"/></svg></span><span class="nom">Nettoyage</span> <span class="nombre" data-compte="nettoyage"></span></button>
+    <button class="tuile" data-aller="inspection"><span class="pastille basilic"><svg aria-hidden="true"><use href="#i-inspection"/></svg></span><span class="nom">Inspection</span> <span class="nombre" data-compte="inspection"></span></button>
+    <button class="tuile" data-aller="entretien"><span class="pastille basilic"><svg aria-hidden="true"><use href="#i-entretien"/></svg></span><span class="nom">Entretien</span> <span class="nombre" data-compte="entretien"></span></button>
+    <button class="tuile" data-aller="bris"><span class="pastille tomate"><svg aria-hidden="true"><use href="#i-bris"/></svg></span><span class="nom">Bris de froid</span> <span class="nombre" data-compte="bris"></span></button>
+  </div>
+  <h2 class="titre-groupe">Mon établissement</h2>
+  <div class="tuiles">
+    <button class="tuile" data-menu><span class="pastille gris"><svg aria-hidden="true"><use href="#i-rapport"/></svg></span><span class="nom">Rapport et réglages</span></button>
+    <button class="tuile" data-aller="sites"><span class="pastille gris"><svg aria-hidden="true"><use href="#i-sites"/></svg></span><span class="nom">Mes sites</span></button>
+  </div>
 </main>
 
 <main id="vue-aujourdhui" hidden>
@@ -648,6 +684,24 @@
 </dialog>
 
 <!-- Menu export -->
+<dialog id="dlg-noter" class="feuille" aria-labelledby="noter-titre">
+  <h2 id="noter-titre">Que voulez-vous noter ?</h2>
+  <div class="tuiles">
+    <button type="button" class="tuile" data-noter="temps" data-pour="tous"><span class="pastille bleu"><svg aria-hidden="true"><use href="#i-temps"/></svg></span><span class="nom">Température</span></button>
+    <button type="button" class="tuile" data-noter="chaud" data-pour="cuisine"><span class="pastille tomate"><svg aria-hidden="true"><use href="#i-chaud"/></svg></span><span class="nom">Cuisson</span></button>
+    <button type="button" class="tuile" data-noter="prepas:btn-prepa" data-pour="cuisine"><span class="pastille safran"><svg aria-hidden="true"><use href="#i-prepas"/></svg></span><span class="nom">Préparation</span></button>
+    <button type="button" class="tuile" data-noter="refroid:btn-refroid" data-pour="cuisine"><span class="pastille bleu"><svg aria-hidden="true"><use href="#i-refroid"/></svg></span><span class="nom">Refroidir</span></button>
+    <button type="button" class="tuile" data-noter="sterilisation:btn-charge" data-pour="clinique"><span class="pastille basilic"><svg aria-hidden="true"><use href="#i-sterilisation"/></svg></span><span class="nom">Charge</span></button>
+    <button type="button" class="tuile" data-noter="peremptions:btn-produit" data-pour="sante"><span class="pastille safran"><svg aria-hidden="true"><use href="#i-peremptions"/></svg></span><span class="nom">Produit</span></button>
+    <button type="button" class="tuile" data-noter="receptions:btn-reception" data-pour="tous"><span class="pastille violet"><svg aria-hidden="true"><use href="#i-livraisons"/></svg></span><span class="nom">Livraison</span></button>
+    <button type="button" class="tuile" data-noter="pertes:btn-perte" data-pour="tous"><span class="pastille gris"><svg aria-hidden="true"><use href="#i-pertes"/></svg></span><span class="nom">Perte</span></button>
+    <button type="button" class="tuile" data-noter="huitres:btn-ajouter" data-pour="huitres"><span class="pastille bleu"><svg aria-hidden="true"><use href="#i-huitres"/></svg></span><span class="nom">Lot d'huîtres</span></button>
+    <button type="button" class="tuile" data-noter="bris:btn-bris" data-pour="sante"><span class="pastille tomate"><svg aria-hidden="true"><use href="#i-bris"/></svg></span><span class="nom">Bris de froid</span></button>
+    <button type="button" class="tuile" data-noter="aujourdhui:t-texte" data-pour="tous"><span class="pastille basilic"><svg aria-hidden="true"><use href="#i-aujourdhui"/></svg></span><span class="nom">Tâche</span></button>
+  </div>
+  <button type="button" class="ghost" data-fermer-noter>Annuler</button>
+</dialog>
+
 <dialog id="dlg-menu" class="plein">
   <header class="dlg-tete">
     <button type="button" class="ghost" data-fermer>Fermer</button>
@@ -1114,15 +1168,16 @@
 <div id="toast" role="status" hidden></div>
 <div id="impression"></div>
 
-<script src="app.js?v=44"></script>
-<script src="resto.js?v=44"></script>
-<script src="cuisine.js?v=44"></script>
-<script src="extras.js?v=44"></script>
-<script src="vaccins.js?v=44"></script>
-<script src="options.js?v=44"></script>
-<script src="sante.js?v=44"></script>
-<script src="sync.js?v=44"></script>
-<script src="abo.js?v=44"></script>
-<script src="compte.js?v=44"></script>
+<script src="app.js?v=45"></script>
+<script src="resto.js?v=45"></script>
+<script src="cuisine.js?v=45"></script>
+<script src="extras.js?v=45"></script>
+<script src="vaccins.js?v=45"></script>
+<script src="options.js?v=45"></script>
+<script src="sante.js?v=45"></script>
+<script src="sync.js?v=45"></script>
+<script src="abo.js?v=45"></script>
+<script src="compte.js?v=45"></script>
+<script src="accueil.js?v=45"></script>
 </body>
 </html>
